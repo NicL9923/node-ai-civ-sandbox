@@ -16,6 +16,7 @@
     "**/TestResults/**",
     "**/bin/**",
     "**/obj/**",
+    "publish/**",
     "packages/federation-contracts/generated/**"
   ]
 }
