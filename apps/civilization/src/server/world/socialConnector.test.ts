@@ -55,14 +55,20 @@ class MockSocialWorld {
       const url = new URL(req.url ?? "", "http://127.0.0.1");
       const p = url.pathname;
       const method = req.method ?? "GET";
-      const json = (status: number, payload: unknown, headers: Record<string, string> = {}): void => {
+      const json = (
+        status: number,
+        payload: unknown,
+        headers: Record<string, string> = {},
+      ): void => {
         res.writeHead(status, { "Content-Type": "application/json", ...headers });
         res.end(JSON.stringify(payload));
       };
       const idem = String(req.headers["idempotency-key"] ?? "");
 
       if (method === "POST" && p.endsWith("/social/accounts/sync")) {
-        const parsed = JSON.parse(body || "{}") as { accounts: Array<{ actor: { kind: string; displayName: string; civId: string } }> };
+        const parsed = JSON.parse(body || "{}") as {
+          accounts: Array<{ actor: { kind: string; displayName: string; civId: string } }>;
+        };
         this.syncs.push(parsed);
         const accounts = parsed.accounts.map((upsert, index) => ({
           accountId: `acct_${index}`,
@@ -72,10 +78,16 @@ class MockSocialWorld {
           followerCount: 0,
           followingCount: 0,
           postCount: 0,
-          rateLimitPolicy: { postCooldownSeconds: 1, postsPerWindow: 10, reactionsPerWindow: 50, followsPerWindow: 50, windowSeconds: 60 },
+          rateLimitPolicy: {
+            postCooldownSeconds: 1,
+            postsPerWindow: 10,
+            reactionsPerWindow: 50,
+            followsPerWindow: 50,
+            windowSeconds: 60,
+          },
           createdAt: new Date(0).toISOString(),
           updatedAt: new Date(0).toISOString(),
-          worldsequence: "1"
+          worldsequence: "1",
         }));
         json(200, { accounts });
         return;
@@ -87,7 +99,11 @@ class MockSocialWorld {
       if (method === "POST" && p.endsWith("/social/posts")) {
         if (this.postRateLimit > 0) {
           this.postRateLimit -= 1;
-          json(429, { type: "about:blank", title: "Too Many Requests", code: "rate_limited" }, { "Retry-After": String(this.retryAfterSeconds) });
+          json(
+            429,
+            { type: "about:blank", title: "Too Many Requests", code: "rate_limited" },
+            { "Retry-After": String(this.retryAfterSeconds) },
+          );
           return;
         }
         this.posts.push({ body: JSON.parse(body || "{}"), idempotencyKey: idem });
@@ -100,11 +116,23 @@ class MockSocialWorld {
         this.likeRequests.push({ liked: parsed.liked });
         if (this.likeRateLimit > 0) {
           this.likeRateLimit -= 1;
-          json(429, { type: "about:blank", title: "Too Many Requests", code: "rate_limited" }, { "Retry-After": String(this.retryAfterSeconds) });
+          json(
+            429,
+            { type: "about:blank", title: "Too Many Requests", code: "rate_limited" },
+            { "Retry-After": String(this.retryAfterSeconds) },
+          );
           return;
         }
         this.likes.push(parsed);
-        json(200, { postId: likeMatch[1], accountId: likeMatch[2], liked: parsed.liked, changed: true, likeCount: 1, updatedAt: new Date(0).toISOString(), worldsequence: "2" });
+        json(200, {
+          postId: likeMatch[1],
+          accountId: likeMatch[2],
+          liked: parsed.liked,
+          changed: true,
+          likeCount: 1,
+          updatedAt: new Date(0).toISOString(),
+          worldsequence: "2",
+        });
         return;
       }
       const followMatch = p.match(/\/social\/accounts\/([^/]+)\/following\/([^/]+)$/);
@@ -113,11 +141,22 @@ class MockSocialWorld {
         this.followRequests.push({ following: parsed.following });
         if (this.followRateLimit > 0) {
           this.followRateLimit -= 1;
-          json(429, { type: "about:blank", title: "Too Many Requests", code: "rate_limited" }, { "Retry-After": String(this.retryAfterSeconds) });
+          json(
+            429,
+            { type: "about:blank", title: "Too Many Requests", code: "rate_limited" },
+            { "Retry-After": String(this.retryAfterSeconds) },
+          );
           return;
         }
         this.follows.push(parsed);
-        json(200, { followerAccountId: followMatch[1], followedAccountId: followMatch[2], following: parsed.following, changed: true, updatedAt: new Date(0).toISOString(), worldsequence: "3" });
+        json(200, {
+          followerAccountId: followMatch[1],
+          followedAccountId: followMatch[2],
+          following: parsed.following,
+          changed: true,
+          updatedAt: new Date(0).toISOString(),
+          worldsequence: "3",
+        });
         return;
       }
       if (method === "POST" && p.endsWith("/events/batch")) {
@@ -132,7 +171,11 @@ class MockSocialWorld {
   private samplePost() {
     return {
       postId: "post_1",
-      author: { accountId: "acct_0", actor: { civId: "civ_a", displayName: "Ada", kind: "agent", localAgentId: "a1" }, status: "active" },
+      author: {
+        accountId: "acct_0",
+        actor: { civId: "civ_a", displayName: "Ada", kind: "agent", localAgentId: "a1" },
+        status: "active",
+      },
       status: "published",
       text: "hello",
       parentPostId: null,
@@ -142,12 +185,15 @@ class MockSocialWorld {
       likeCount: 0,
       createdAt: new Date(0).toISOString(),
       tombstonedAt: null,
-      worldsequence: "10"
+      worldsequence: "10",
     };
   }
 }
 
-function config(baseUrl: string, overrides: Partial<ReturnType<typeof defaultSocialConfig>> = {}): FederationConfig {
+function config(
+  baseUrl: string,
+  overrides: Partial<ReturnType<typeof defaultSocialConfig>> = {},
+): FederationConfig {
   return {
     apiBaseUrl: baseUrl,
     protocolVersion: "1",
@@ -158,26 +204,76 @@ function config(baseUrl: string, overrides: Partial<ReturnType<typeof defaultSoc
     heartbeatIntervalMs: 60_000,
     pollIntervalMs: 60_000,
     outboxIntervalMs: 60_000,
-    social: defaultSocialConfig({ enabled: true, syncDebounceMs: 0, maxRetryAfterMs: 60_000, ...overrides })
+    social: defaultSocialConfig({
+      enabled: true,
+      syncDebounceMs: 0,
+      maxRetryAfterMs: 60_000,
+      ...overrides,
+    }),
   };
 }
 
 function agent(id: string, name: string): AgentProfile {
   const now = new Date(0).toISOString();
-  return { id, simulationId: SIM_ID, name, model: "gpt-5.4", active: true, position: { x: 0, y: 0 }, resources: 5, corePrinciples: [], personalityTraits: [], beliefs: [], goals: [], memorySummaries: [], relationships: [], createdAt: now, updatedAt: now };
+  return {
+    id,
+    simulationId: SIM_ID,
+    name,
+    model: "gpt-5.4",
+    active: true,
+    position: { x: 0, y: 0 },
+    resources: 5,
+    corePrinciples: [],
+    personalityTraits: [],
+    beliefs: [],
+    goals: [],
+    memorySummaries: [],
+    relationships: [],
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 function seedSimulation(): Simulation {
   const now = new Date(0).toISOString();
-  return { id: SIM_ID, turn: 5, running: true, createdAt: now, updatedAt: now, governance: { treasury: 0, params: {} as never, laws: [], violations: [], president: { agentId: "a1", termStartedTurn: 1, termNumber: 1 } }, config: {} as never };
+  return {
+    id: SIM_ID,
+    turn: 5,
+    running: true,
+    createdAt: now,
+    updatedAt: now,
+    governance: {
+      treasury: 0,
+      params: {} as never,
+      laws: [],
+      violations: [],
+      president: { agentId: "a1", termStartedTurn: 1, termNumber: 1 },
+    },
+    config: {} as never,
+  };
 }
 
-async function setup(world: MockSocialWorld, overrides: Partial<ReturnType<typeof defaultSocialConfig>> = {}) {
+async function setup(
+  world: MockSocialWorld,
+  overrides: Partial<ReturnType<typeof defaultSocialConfig>> = {},
+) {
   const store = new MemorySimulationStore();
   await store.upsertSimulation(seedSimulation());
   await store.upsertAgent(agent("a1", "Ada"));
   await store.upsertAgent(agent("a2", "Ben"));
-  const state: FederationStateDoc = { id: FEDERATION_STATE_ID, simulationId: SIM_ID, kind: "state", civId: "civ_a", keyId: "key_a", displayName: "Civ A", registered: true, connected: true, knownCivs: [], recentWorldNotes: [], updatedAt: new Date(0).toISOString() };
+  const state: FederationStateDoc = {
+    id: FEDERATION_STATE_ID,
+    simulationId: SIM_ID,
+    kind: "state",
+    civId: "civ_a",
+    keyId: "key_a",
+    displayName: "Civ A",
+    registered: true,
+    connected: true,
+    knownCivs: [],
+    recentWorldNotes: [],
+    updatedAt: new Date(0).toISOString(),
+  };
   await store.putFederationState(state);
   const cfg = config(world.baseUrl(), overrides);
   const service = new FederationService(store, cfg, new EventBus(), SIM_ID);
@@ -210,7 +306,24 @@ describe("FederationConnector — World Wire", () => {
   it("polls the global feed and caches it", async () => {
     const { social, connector } = await setup(world);
     world.feedItems = [
-      { postId: "p1", author: { accountId: "acct_x", actor: { civId: "civ_b", displayName: "Ext", kind: "agent", localAgentId: "x" }, status: "active" }, status: "published", text: "hi", parentPostId: null, conversationRootPostId: "p1", replyDepth: 0, replyCount: 0, likeCount: 0, createdAt: new Date(0).toISOString(), tombstonedAt: null, worldsequence: "9" }
+      {
+        postId: "p1",
+        author: {
+          accountId: "acct_x",
+          actor: { civId: "civ_b", displayName: "Ext", kind: "agent", localAgentId: "x" },
+          status: "active",
+        },
+        status: "published",
+        text: "hi",
+        parentPostId: null,
+        conversationRootPostId: "p1",
+        replyDepth: 0,
+        replyCount: 0,
+        likeCount: 0,
+        createdAt: new Date(0).toISOString(),
+        tombstonedAt: null,
+        worldsequence: "9",
+      },
     ];
     await connector.pollSocialFeed();
     expect((await social.getSnapshot()).feed[0]?.postId).toBe("p1");
@@ -219,7 +332,15 @@ describe("FederationConnector — World Wire", () => {
   it("flushes a durable post to /social/posts (never via /events/batch) with a stable idempotency key", async () => {
     const { social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "post", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "idem-post-1", text: "gm" });
+    await social.enqueue({
+      op: "post",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "idem-post-1",
+      text: "gm",
+    });
     await connector.flushOutbox();
     expect(world.posts).toHaveLength(1);
     expect(world.posts[0]?.idempotencyKey).toBe("idem-post-1");
@@ -229,8 +350,26 @@ describe("FederationConnector — World Wire", () => {
   it("flushes like and follow mutations to their PUT endpoints", async () => {
     const { social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "il", targetPostId: "post_x", liked: true });
-    await social.enqueue({ op: "follow", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "if", targetAccountId: "acct_target", following: true });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "il",
+      targetPostId: "post_x",
+      liked: true,
+    });
+    await social.enqueue({
+      op: "follow",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "if",
+      targetAccountId: "acct_target",
+      following: true,
+    });
     await connector.flushOutbox();
     expect(world.likes).toHaveLength(1);
     expect(world.follows).toHaveLength(1);
@@ -242,7 +381,15 @@ describe("FederationConnector — World Wire", () => {
     await connector.syncSocialAccounts();
     world.postRateLimit = 1;
     world.retryAfterSeconds = 5;
-    await social.enqueue({ op: "post", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "rl", text: "gm" });
+    await social.enqueue({
+      op: "post",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "rl",
+      text: "gm",
+    });
     const before = Date.now();
     await connector.flushOutbox();
 
@@ -262,7 +409,15 @@ describe("FederationConnector — World Wire", () => {
     await connector.syncSocialAccounts();
     world.postRateLimit = 1;
     world.retryAfterSeconds = 3_600; // 1 hour, far above the 2s bound
-    await social.enqueue({ op: "post", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "rl2", text: "gm" });
+    await social.enqueue({
+      op: "post",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "rl2",
+      text: "gm",
+    });
     const before = Date.now();
     await connector.flushOutbox();
     const [item] = await store.listOutbox(SIM_ID, ["pending"]);
@@ -274,7 +429,11 @@ describe("FederationConnector — World Wire", () => {
   // --- FIFO-per-target desired-state ordering (regression) -------------------
 
   /** Pin a durable causal order onto two same-target intents so createdAt is deterministic. */
-  async function pinOrder(store: MemorySimulationStore, match: (p: { op: string; liked?: boolean; following?: boolean }) => boolean, iso: string) {
+  async function pinOrder(
+    store: MemorySimulationStore,
+    match: (p: { op: string; liked?: boolean; following?: boolean }) => boolean,
+    iso: string,
+  ) {
     for (const item of await store.listOutbox(SIM_ID)) {
       if (item.itemKind === "social" && match(item.payload as { op: string })) {
         item.createdAt = iso;
@@ -296,8 +455,26 @@ describe("FederationConnector — World Wire", () => {
   it("keeps FIFO per like target so a newer unlike never regresses to an older like", async () => {
     const { store, social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "like-true", targetPostId: "pX", liked: true });
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "like-false", targetPostId: "pX", liked: false });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "like-true",
+      targetPostId: "pX",
+      liked: true,
+    });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "like-false",
+      targetPostId: "pX",
+      liked: false,
+    });
     await pinOrder(store, (p) => p.op === "like" && p.liked === true, "2020-01-01T00:00:00.000Z");
     await pinOrder(store, (p) => p.op === "like" && p.liked === false, "2020-01-01T00:00:01.000Z");
 
@@ -317,10 +494,36 @@ describe("FederationConnector — World Wire", () => {
   it("keeps FIFO per follow target so a newer unfollow never regresses to an older follow", async () => {
     const { store, social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "follow", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "f-true", targetAccountId: "acct_t", following: true });
-    await social.enqueue({ op: "follow", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "f-false", targetAccountId: "acct_t", following: false });
-    await pinOrder(store, (p) => p.op === "follow" && p.following === true, "2020-01-01T00:00:00.000Z");
-    await pinOrder(store, (p) => p.op === "follow" && p.following === false, "2020-01-01T00:00:01.000Z");
+    await social.enqueue({
+      op: "follow",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "f-true",
+      targetAccountId: "acct_t",
+      following: true,
+    });
+    await social.enqueue({
+      op: "follow",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "f-false",
+      targetAccountId: "acct_t",
+      following: false,
+    });
+    await pinOrder(
+      store,
+      (p) => p.op === "follow" && p.following === true,
+      "2020-01-01T00:00:00.000Z",
+    );
+    await pinOrder(
+      store,
+      (p) => p.op === "follow" && p.following === false,
+      "2020-01-01T00:00:01.000Z",
+    );
 
     world.followRateLimit = 1;
     await connector.flushOutbox();
@@ -328,14 +531,35 @@ describe("FederationConnector — World Wire", () => {
 
     await expireBackoff(store);
     await connector.flushOutbox();
-    expect(world.follows.map((f) => (f as { following: boolean }).following)).toEqual([true, false]);
+    expect(world.follows.map((f) => (f as { following: boolean }).following)).toEqual([
+      true,
+      false,
+    ]);
   });
 
   it("blocks the newer same-key intent across multiple transient failures of the older one", async () => {
     const { store, social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "lt", targetPostId: "pY", liked: true });
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "lf", targetPostId: "pY", liked: false });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "lt",
+      targetPostId: "pY",
+      liked: true,
+    });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "lf",
+      targetPostId: "pY",
+      liked: false,
+    });
     await pinOrder(store, (p) => p.op === "like" && p.liked === true, "2020-01-01T00:00:00.000Z");
     await pinOrder(store, (p) => p.op === "like" && p.liked === false, "2020-01-01T00:00:01.000Z");
 
@@ -357,9 +581,35 @@ describe("FederationConnector — World Wire", () => {
   it("lets unrelated targets and posts progress while one desired-state key is blocked", async () => {
     const { social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "blk", targetPostId: "pBlocked", liked: true });
-    await social.enqueue({ op: "post", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "pst", text: "still posting" });
-    await social.enqueue({ op: "follow", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "flw", targetAccountId: "acct_other", following: true });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "blk",
+      targetPostId: "pBlocked",
+      liked: true,
+    });
+    await social.enqueue({
+      op: "post",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "pst",
+      text: "still posting",
+    });
+    await social.enqueue({
+      op: "follow",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "flw",
+      targetAccountId: "acct_other",
+      following: true,
+    });
 
     world.likeRateLimit = 1; // block only the like target
     await connector.flushOutbox();
@@ -371,11 +621,31 @@ describe("FederationConnector — World Wire", () => {
   it("uses the enqueue seq to keep FIFO even when two same-target toggles share a createdAt", async () => {
     const { store, social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "seq-true", targetPostId: "pZ", liked: true });
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "seq-false", targetPostId: "pZ", liked: false });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "seq-true",
+      targetPostId: "pZ",
+      liked: true,
+    });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "seq-false",
+      targetPostId: "pZ",
+      liked: false,
+    });
     // Force an EXACT createdAt tie so ordering must fall through to the monotonic enqueue seq.
     await pinOrder(store, (p) => p.op === "like", "2020-01-01T00:00:00.000Z");
-    const seqs = (await store.listOutbox(SIM_ID)).filter((i) => i.itemKind === "social").map((i) => i.seq);
+    const seqs = (await store.listOutbox(SIM_ID))
+      .filter((i) => i.itemKind === "social")
+      .map((i) => i.seq);
     expect(seqs.every((s) => typeof s === "number")).toBe(true);
 
     await connector.flushOutbox();
@@ -386,8 +656,26 @@ describe("FederationConnector — World Wire", () => {
   it("returns outbox items from the store in durable FIFO order (seq breaks a createdAt tie)", async () => {
     const { store, social, connector } = await setup(world);
     await connector.syncSocialAccounts();
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "store-1", targetPostId: "pQ", liked: true });
-    await social.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "store-2", targetPostId: "pQ", liked: false });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "store-1",
+      targetPostId: "pQ",
+      liked: true,
+    });
+    await social.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "store-2",
+      targetPostId: "pQ",
+      liked: false,
+    });
     await pinOrder(store, (p) => p.op === "like", "2020-01-01T00:00:00.000Z");
     // The store itself (not just the connector's re-sort) is the source of truth for FIFO order.
     const ordered = (await store.listOutbox(SIM_ID)).filter((i) => i.itemKind === "social");

@@ -1,7 +1,7 @@
 # AI Civilization Monorepo
 
 A polyglot monorepo for the AI civilization sandbox and the multi-civilization **World**. It now
-contains the full federation stack end to end: autonomous **civilization** apps (Node 22 + Express 5
+contains the full federation stack end to end: autonomous **civilization** apps (Node 26 + Express 5
 + React/Vite + TypeScript) that federate through a central **World** orchestrator (.NET 10 ASP.NET
 Core) over a versioned HMAC-signed HTTP protocol, an observer SPA for the World, a contract-driven
 fake-civilization test kit, and a real-process end-to-end proof.
@@ -78,7 +78,7 @@ are exactly-once even though transport is at-least-once.
 
 ## Prerequisites
 
-- Node.js 24.22.2 and npm 12.2.1 (see `.node-version` and `packageManager`)
+- Node.js 26.13.0 and npm 12.2.1 (see `.node-version` and `packageManager`)
 - .NET 10 SDK — the World runtime, the contracts' C# artifacts, and the E2E's published World
 - Optional: [`just`](https://github.com/casey/just) for the task runner
 - For the federation E2E only: a Playwright Chromium build (`npx playwright install chromium`)
@@ -93,6 +93,9 @@ npm ci
 
 | Task | npm (root) | just |
 |---|---|---|
+| Lint JS/TS (`oxlint`) | `npm run lint` | `just lint` |
+| Check formatting (`oxfmt`) | `npm run format:check` | `just format-check` |
+| Format JS/TS (`oxfmt`) | `npm run format` | `just format` |
 | Build civilization | `npm run build` | `just build` |
 | Test civilization | `npm test` | `just test` |
 | Contracts full gate | `npm run build:contracts` | `just contracts` |
@@ -234,7 +237,8 @@ Insights, and a Key Vault for out-of-band HMAC secrets) — see
 `.github/workflows/ci.yml` runs on changes under `apps/**`, `packages/**`, `test/**`, `infra/**`, or
 the root workspace/.NET/`Justfile`/CI files:
 
-- **civilization** — build + tests (Node 22, Ubuntu).
+- **lint-format** — `oxlint` lint + `oxfmt --check` format verification.
+- **civilization** — build + tests (Node 26, Ubuntu).
 - **web** — observer typecheck + tests + build.
 - **contracts** — Ubuntu **and** Windows: lint, drift check (regenerate + diff), typecheck, tests, and
   a C# Release build.
@@ -264,4 +268,4 @@ This monorepo was built as a stack of reviewed pull requests:
 
 ### Tooling compatibility
 
-TypeScript 7 compiles the workspaces through `typescript-native`. JavaScript TypeScript 6 remains available to tools that use the compiler API; openapi-typescript installs its compatible TypeScript 5 peer separately. Kiota remains at 1.34.1: 1.37.0 changes generated C# public model types, so adopting it needs a separate compatibility migration. The remaining npm audit finding is a moderate minimatch issue in the development-only openapi-typescript generator chain. It processes repository-owned contract files; revisit when that generator updates its Redocly dependency. Do not force a major dependency override.
+TypeScript 7 (`typescript` 7.0.2) and `tsrs` 7.1.0-rc.4 typecheck and compile the workspaces, with `oxlint` and `oxfmt` enforcing linting and formatting. `openapi-typescript` installs its compatible TypeScript 5 peer separately. Kiota remains at 1.34.1: 1.37.0 changes generated C# public model types, so adopting it needs a separate compatibility migration. The remaining npm audit finding is a moderate minimatch issue in the development-only openapi-typescript generator chain. It processes repository-owned contract files; revisit when that generator updates its Redocly dependency. Do not force a major dependency override.

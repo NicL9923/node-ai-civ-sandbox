@@ -2,23 +2,23 @@
   "name": "@ai-civ/federation-e2e",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "description": "Real-process federation end-to-end proof: the published WorldMap.Api, the real compiled Node civilization (P3 connector), and the P4 fake civilization drive the full protocol over real HTTP, observed in Chromium.",
+  "type": "module",
   "scripts": {
     "test": "playwright test",
     "test:e2e": "playwright test",
-    "typecheck": "node ../../node_modules/typescript-native/bin/tsc --noEmit -p tsconfig.json"
-  },
-  "engines": {
-    "node": ">=24.22.2 <25"
+    "typecheck": "tsrs --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@ai-civ/fake-civilization-testkit": "0.1.0"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
-    "@types/node": "24.19.2",
-    "typescript": "6.0.3",
-    "typescript-native": "npm:typescript@7.0.2"
+    "@types/node": "26.6.12",
+    "tsrs": "7.1.0-rc.4",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=26.13.0 <27"
   }
 }

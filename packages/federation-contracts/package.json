@@ -1,10 +1,15 @@
 {
   "name": "@ai-civ/federation-contracts",
   "version": "0.1.0",
-  "description": "Versioned World <-> Civilization federation protocol: the single contract source of truth (OpenAPI 3.1 + generated TypeScript/C# artifacts).",
   "private": true,
-  "type": "module",
+  "description": "Versioned World <-> Civilization federation protocol: the single contract source of truth (OpenAPI 3.1 + generated TypeScript/C# artifacts).",
   "license": "MIT",
+  "files": [
+    "openapi",
+    "schemas",
+    "generated/ts"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./generated/ts/index.ts"
@@ -14,20 +19,12 @@
       "types": "./generated/ts/client.ts"
     }
   },
-  "files": [
-    "openapi",
-    "schemas",
-    "generated/ts"
-  ],
-  "engines": {
-    "node": ">=24.22.2 <25"
-  },
   "scripts": {
     "lint": "redocly lint openapi/world.v1.yaml",
     "bundle": "redocly bundle openapi/world.v1.yaml -o openapi/world.v1.bundled.json",
     "generate": "node scripts/generate.mjs",
     "check": "node scripts/check-drift.mjs",
-    "typecheck": "node ../../node_modules/typescript-native/bin/tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.json",
     "test": "vitest run",
     "build": "npm run lint && npm run check && npm run test"
   },
@@ -39,7 +36,11 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "openapi-typescript": "7.13.0",
-    "vitest": "5.0.5",
-    "typescript-native": "npm:typescript@7.0.2"
+    "tsrs": "7.1.0-rc.4",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=26.13.0 <27"
   }
 }

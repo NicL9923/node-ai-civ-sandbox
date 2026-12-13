@@ -18,4 +18,3 @@ export function nextOutboxSeq(): number {
   outboxSeqCounter += 1;
   return outboxSeqCounter;
 }
-

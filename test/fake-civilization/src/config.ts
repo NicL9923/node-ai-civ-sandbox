@@ -66,30 +66,42 @@ function validateCapabilities(value: unknown): void {
   if (value === undefined) return;
   if (!isRecord(value)) fail("capabilities must be an object");
   for (const key of Object.keys(value)) {
-    if (!["protocolVersion", "supportedInteractionKinds", "maxEventBatchSize", "features"].includes(key)) {
+    if (
+      !["protocolVersion", "supportedInteractionKinds", "maxEventBatchSize", "features"].includes(
+        key,
+      )
+    ) {
       fail(`capabilities.${key} is not supported`);
     }
   }
-  if (value.protocolVersion !== undefined && (typeof value.protocolVersion !== "string" || value.protocolVersion.trim().length === 0)) {
+  if (
+    value.protocolVersion !== undefined &&
+    (typeof value.protocolVersion !== "string" || value.protocolVersion.trim().length === 0)
+  ) {
     fail("capabilities.protocolVersion must be a non-empty string");
   }
-  if (value.supportedInteractionKinds !== undefined && (
-    !Array.isArray(value.supportedInteractionKinds)
-    || value.supportedInteractionKinds.some((kind) => typeof kind !== "string" || kind.trim().length === 0)
-  )) {
+  if (
+    value.supportedInteractionKinds !== undefined &&
+    (!Array.isArray(value.supportedInteractionKinds) ||
+      value.supportedInteractionKinds.some(
+        (kind) => typeof kind !== "string" || kind.trim().length === 0,
+      ))
+  ) {
     fail("capabilities.supportedInteractionKinds must be an array of non-empty strings");
   }
   optionalPositiveInteger(value.maxEventBatchSize, "capabilities.maxEventBatchSize");
-  if (value.features !== undefined && (
-    !Array.isArray(value.features)
-    || value.features.some((feature) => typeof feature !== "string" || feature.trim().length === 0)
-  )) {
+  if (
+    value.features !== undefined &&
+    (!Array.isArray(value.features) ||
+      value.features.some((feature) => typeof feature !== "string" || feature.trim().length === 0))
+  ) {
     fail("capabilities.features must be an array of non-empty strings");
   }
 }
 
 function validateConfigInput(value: unknown): asserts value is ConfigInput {
-  if (!isRecord(value)) throw new ConfigurationError("Fake civilization configuration must be a JSON object");
+  if (!isRecord(value))
+    throw new ConfigurationError("Fake civilization configuration must be a JSON object");
   optionalString(value.alias, "alias");
   optionalString(value.displayName, "displayName");
   optionalString(value.worldBaseUrl, "worldBaseUrl");
@@ -112,7 +124,12 @@ function validateConfigInput(value: unknown): asserts value is ConfigInput {
     optionalNonNegativeInteger(value.retry.maxDelayMs, "retry.maxDelayMs");
   }
   if (value.commandOutcomes !== undefined) {
-    if (!isRecord(value.commandOutcomes) || Object.values(value.commandOutcomes).some((outcome) => outcome !== "applied" && outcome !== "rejected")) {
+    if (
+      !isRecord(value.commandOutcomes) ||
+      Object.values(value.commandOutcomes).some(
+        (outcome) => outcome !== "applied" && outcome !== "rejected",
+      )
+    ) {
       fail("commandOutcomes must map names to applied or rejected");
     }
   }
@@ -176,11 +193,16 @@ export function resolveConfig(
   validateConfigInput(cli);
   const capabilities = {
     ...defaultCapabilities,
-    ...(file.capabilities ?? {}),
-    ...(environment.capabilities ?? {}),
-    ...(cli.capabilities ?? {}),
+    ...file.capabilities,
+    ...environment.capabilities,
+    ...cli.capabilities,
   };
-  const merged: ConfigInput = { ...defined(file), ...defined(environment), ...defined(cli), capabilities };
+  const merged: ConfigInput = {
+    ...defined(file),
+    ...defined(environment),
+    ...defined(cli),
+    capabilities,
+  };
   if (!merged.alias || !merged.displayName || !merged.worldBaseUrl) {
     throw new ConfigurationError("Configuration requires alias, displayName, and worldBaseUrl");
   }

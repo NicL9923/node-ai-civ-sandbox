@@ -175,12 +175,20 @@ describe("bundled OpenAPI document", () => {
 
   it("isolates required social rate-limit headers from legacy v1 responses", () => {
     expect(bundled.components.responses.TooManyRequests.headers).toBeUndefined();
-    expect(bundled.components.responses.SocialTooManyRequests.headers).toHaveProperty("Retry-After");
+    expect(bundled.components.responses.SocialTooManyRequests.headers).toHaveProperty(
+      "Retry-After",
+    );
   });
 
   it("binds social cursors to snapshot identity, watermark, direction, and position", () => {
     const description = bundled.components.parameters.SocialCursor.description ?? "";
-    for (const semantic of ["endpoint/feed identity", "account/filter", "high-watermark", "direction", "position"]) {
+    for (const semantic of [
+      "endpoint/feed identity",
+      "account/filter",
+      "high-watermark",
+      "direction",
+      "position",
+    ]) {
       expect(description).toContain(semantic);
     }
     expect(description).toContain("cursor_filter_mismatch");

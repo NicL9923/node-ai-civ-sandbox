@@ -14,7 +14,14 @@ interface AccountListProps {
 }
 
 /** A paginated account list (followers / following) with load-more and honest empty/error states. */
-export function AccountList({ list, actions, label, emptyTitle, emptyBody, loadMoreLabel }: AccountListProps) {
+export function AccountList({
+  list,
+  actions,
+  label,
+  emptyTitle,
+  emptyBody,
+  loadMoreLabel,
+}: AccountListProps) {
   if (list.status === "loading" && list.items.length === 0) {
     return <LoadingState label="Loading accounts…" />;
   }
@@ -32,7 +39,12 @@ export function AccountList({ list, actions, label, emptyTitle, emptyBody, loadM
         ))}
       </ul>
       {list.hasMore ? (
-        <button type="button" className="btn btn--block" onClick={list.loadMore} disabled={list.loadingMore}>
+        <button
+          type="button"
+          className="btn btn--block"
+          onClick={list.loadMore}
+          disabled={list.loadingMore}
+        >
           {list.loadingMore ? "Loading…" : loadMoreLabel}
         </button>
       ) : null}

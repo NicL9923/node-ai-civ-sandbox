@@ -17,7 +17,10 @@ function urlOf(input: RequestInfo | URL): string {
   return (input as Request).url;
 }
 function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
 }
 function makeBus() {
   const listeners = new Set<(e: WorldEvent) => void>();
@@ -27,7 +30,7 @@ function makeBus() {
       return () => listeners.delete(l);
     },
     emit: (e: WorldEvent) => {
-      for (const l of [...listeners]) l(e);
+      for (const l of Array.from(listeners)) l(e);
     },
   };
 }
@@ -36,7 +39,13 @@ function actions(): WireActions {
   return { openThread: vi.fn(), openAccount: vi.fn(), selectCiv: vi.fn() };
 }
 
-const root = makePost({ postId: "root", conversationRootPostId: "root", replyDepth: 0, worldsequence: "1", text: "Root of the thread" });
+const root = makePost({
+  postId: "root",
+  conversationRootPostId: "root",
+  replyDepth: 0,
+  worldsequence: "1",
+  text: "Root of the thread",
+});
 // A deep reply beyond the loaded window / retained cap — the deep-link target.
 const deep = makePost({
   postId: "deep",
@@ -45,7 +54,10 @@ const deep = makePost({
   replyDepth: 3,
   worldsequence: "900",
   text: "The linked deep reply",
-  author: makeSummary({ accountId: "acc_beta", actor: { civId: "civ_beta", kind: "official", displayName: "Office of Beta" } }),
+  author: makeSummary({
+    accountId: "acc_beta",
+    actor: { civId: "civ_beta", kind: "official", displayName: "Office of Beta" },
+  }),
 });
 
 beforeAll(() => {
@@ -58,7 +70,14 @@ function renderThread(postId: string, bus = makeBus()) {
   return {
     bus,
     ...render(
-      <PostThread postId={postId} subscribe={bus.subscribe} directory={directory} actions={actions()} nowMs={NOW} baseUrl={BASE} />,
+      <PostThread
+        postId={postId}
+        subscribe={bus.subscribe}
+        directory={directory}
+        actions={actions()}
+        nowMs={NOW}
+        baseUrl={BASE}
+      />,
     ),
   };
 }
@@ -69,7 +88,8 @@ describe("PostThread — focal deep-link rendering", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
         if (url.includes("/social/posts/deep")) return json(deep);
         throw new Error(`unexpected ${url}`);
       }),
@@ -91,7 +111,8 @@ describe("PostThread — focal deep-link rendering", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root, deep], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root, deep], nextCursor: null });
         if (url.includes("/social/posts/deep")) return json(deep);
         throw new Error(`unexpected ${url}`);
       }),
@@ -112,8 +133,10 @@ describe("PostThread — focal deep-link rendering", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("cursor=c1")) return json({ conversationRootPostId: "root", items: [deep], nextCursor: null });
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root], nextCursor: "c1" });
+        if (url.includes("cursor=c1"))
+          return json({ conversationRootPostId: "root", items: [deep], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root], nextCursor: "c1" });
         if (url.includes("/social/posts/deep")) return json(deep);
         throw new Error(`unexpected ${url}`);
       }),
@@ -132,12 +155,18 @@ describe("PostThread — focal deep-link rendering", () => {
   });
 
   it("renders a tombstoned focal safely in the pinned section", async () => {
-    const deadFocal = { ...deep, status: "tombstoned" as const, text: null, tombstonedAt: "2026-07-13T12:04:00Z" };
+    const deadFocal = {
+      ...deep,
+      status: "tombstoned" as const,
+      text: null,
+      tombstonedAt: "2026-07-13T12:04:00Z",
+    };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
         if (url.includes("/social/posts/deep")) return json(deadFocal);
         throw new Error(`unexpected ${url}`);
       }),
@@ -155,7 +184,8 @@ describe("PostThread — focal deep-link rendering", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
         if (url.includes("/social/posts/deep")) return json(deep);
         throw new Error(`unexpected ${url}`);
       }),
@@ -180,7 +210,8 @@ describe("PostThread — focal deep-link rendering", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
         if (url.includes("/social/posts/deep")) return new Response("nope", { status: 404 });
         throw new Error(`unexpected ${url}`);
       }),
@@ -206,7 +237,8 @@ describe("PostThread — focal deep-link rendering", () => {
       vi.fn((input: RequestInfo | URL) => {
         const url = urlOf(input);
         if (url.includes("/thread")) return threadPromise;
-        if (url.includes("/social/posts/deep")) return Promise.resolve(new Response("nope", { status: 404 }));
+        if (url.includes("/social/posts/deep"))
+          return Promise.resolve(new Response("nope", { status: 404 }));
         throw new Error(`unexpected ${url}`);
       }),
     );

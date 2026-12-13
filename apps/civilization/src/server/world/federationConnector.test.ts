@@ -62,9 +62,9 @@ class MockWorld {
         method: req.method ?? "GET",
         path: url.pathname,
         query: url.search.startsWith("?") ? url.search.slice(1) : url.search,
-        body
+        body,
       },
-      SECRET
+      SECRET,
     );
     return expected === h["x-signature"];
   }
@@ -84,7 +84,14 @@ class MockWorld {
 
       if (method === "POST" && p.endsWith("/civilizations/register")) {
         this.registrations.push(JSON.parse(body || "{}"));
-        json(201, { civId: "civ_a", keyId: "key_a", protocolVersion: "1", registeredAt: new Date().toISOString(), duplicate: false, commandsCursor: null });
+        json(201, {
+          civId: "civ_a",
+          keyId: "key_a",
+          protocolVersion: "1",
+          registeredAt: new Date().toISOString(),
+          duplicate: false,
+          commandsCursor: null,
+        });
         return;
       }
       if (method === "GET" && p.endsWith("/civilizations")) {
@@ -93,7 +100,12 @@ class MockWorld {
           this.dirCalls.push(after);
           const page = this.directoryPages[after];
           if (page === "__fail__") {
-            json(500, { type: "about:blank", title: "Internal Error", code: "boom", retryable: true });
+            json(500, {
+              type: "about:blank",
+              title: "Internal Error",
+              code: "boom",
+              retryable: true,
+            });
             return;
           }
           if (!page) {
@@ -103,12 +115,30 @@ class MockWorld {
           json(200, page);
           return;
         }
-        json(200, { items: [{ civId: "civ_b", displayName: "Civ B", protocolVersion: "1.0.0", turn: 3, running: true, population: 2, updatedAt: new Date().toISOString() }], nextCursor: null });
+        json(200, {
+          items: [
+            {
+              civId: "civ_b",
+              displayName: "Civ B",
+              protocolVersion: "1.0.0",
+              turn: 3,
+              running: true,
+              population: 2,
+              updatedAt: new Date().toISOString(),
+            },
+          ],
+          nextCursor: null,
+        });
         return;
       }
       // All remaining endpoints are authenticated.
       if (!this.verify(req, body)) {
-        json(401, { type: "about:blank", title: "Unauthorized", code: "bad_signature", retryable: false });
+        json(401, {
+          type: "about:blank",
+          title: "Unauthorized",
+          code: "bad_signature",
+          retryable: false,
+        });
         return;
       }
       if (method === "POST" && p.endsWith("/heartbeat")) {
@@ -129,18 +159,31 @@ class MockWorld {
       if (method === "POST" && ackMatch) {
         const parsed = JSON.parse(body || "{}") as { status: string };
         this.acks.push({ commandId: ackMatch[1] ?? "", status: parsed.status });
-        json(200, { commandId: ackMatch[1], status: parsed.status, duplicate: false, acknowledgedAt: new Date().toISOString() });
+        json(200, {
+          commandId: ackMatch[1],
+          status: parsed.status,
+          duplicate: false,
+          acknowledgedAt: new Date().toISOString(),
+        });
         return;
       }
       if (method === "POST" && p.endsWith("/events/batch")) {
         const parsed = JSON.parse(body || "{}") as { events: Array<{ id: string }> };
         this.events.push(parsed);
-        json(200, { acceptedCount: parsed.events.length, results: parsed.events.map((e) => ({ id: e.id, status: "accepted" })) });
+        json(200, {
+          acceptedCount: parsed.events.length,
+          results: parsed.events.map((e) => ({ id: e.id, status: "accepted" })),
+        });
         return;
       }
       if (method === "POST" && p.endsWith("/interactions")) {
         this.interactions.push(JSON.parse(body || "{}"));
-        json(202, { status: "accepted", resourceId: "int_1", statusUrl: "/world/v1/interactions/int_1", duplicate: false });
+        json(202, {
+          status: "accepted",
+          resourceId: "int_1",
+          statusUrl: "/world/v1/interactions/int_1",
+          duplicate: false,
+        });
         return;
       }
       json(404, { type: "about:blank", title: "Not Found", code: "not_found", retryable: false });
@@ -160,7 +203,7 @@ function federationConfig(overrides: Partial<FederationConfig> = {}): Federation
     pollIntervalMs: 60_000,
     outboxIntervalMs: 60_000,
     social: defaultSocialConfig({ enabled: false }),
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -173,7 +216,7 @@ function seedSimulation(): Simulation {
     createdAt: now,
     updatedAt: now,
     governance: { treasury: 0, params: {} as never, laws: [], violations: [] },
-    config: {} as never
+    config: {} as never,
   };
 }
 
@@ -186,7 +229,7 @@ function contactCommand(): Command {
     datacontenttype: "application/json",
     commandid: "cmd1",
     idempotencykey: "idem-c1",
-    data: { interactionId: "int1", fromCiv: "civ_b", fromDisplayName: "Civ B", greeting: "Hello" }
+    data: { interactionId: "int1", fromCiv: "civ_b", fromDisplayName: "Civ B", greeting: "Hello" },
   } as Command;
 }
 
@@ -199,7 +242,7 @@ function unknownCommand(): Command {
     datacontenttype: "application/json",
     commandid: "cmd2",
     idempotencykey: "idem-u1",
-    data: { foo: "bar" }
+    data: { foo: "bar" },
   } as Command;
 }
 
@@ -224,20 +267,32 @@ afterEach(async () => {
 
 describe("FederationConnector against a mock World", () => {
   it("heartbeats (signed) and refreshes the civ directory", async () => {
-    const { service, connector } = await newServiceAndConnector(federationConfig({ apiBaseUrl: world.baseUrl() }));
+    const { service, connector } = await newServiceAndConnector(
+      federationConfig({ apiBaseUrl: world.baseUrl() }),
+    );
     await connector.heartbeat();
     expect(world.heartbeats).toHaveLength(1);
     expect(await service.isKnownCiv("civ_b")).toBe(true);
   });
 
   it("refreshes the directory across multiple pages, filtering self", async () => {
-    const proj = (civId: string) => ({ civId, displayName: civId.toUpperCase(), protocolVersion: "1.0.0", turn: 1, running: true, population: 1, updatedAt: new Date().toISOString() });
+    const proj = (civId: string) => ({
+      civId,
+      displayName: civId.toUpperCase(),
+      protocolVersion: "1.0.0",
+      turn: 1,
+      running: true,
+      population: 1,
+      updatedAt: new Date().toISOString(),
+    });
     world.directoryPages = {
       "": { items: [proj("civ_a"), proj("civ_b")], nextCursor: "p2" },
       p2: { items: [proj("civ_c")], nextCursor: "p3" },
-      p3: { items: [proj("civ_d")], nextCursor: null }
+      p3: { items: [proj("civ_d")], nextCursor: null },
     };
-    const { service, connector } = await newServiceAndConnector(federationConfig({ apiBaseUrl: world.baseUrl() }));
+    const { service, connector } = await newServiceAndConnector(
+      federationConfig({ apiBaseUrl: world.baseUrl() }),
+    );
     await connector.refreshDirectory();
     const snapshot = await service.getSnapshot();
     const ids = snapshot.knownCivilizations.map((c) => c.civId).sort();
@@ -246,8 +301,18 @@ describe("FederationConnector against a mock World", () => {
   });
 
   it("preserves the last-known directory when a later page fails (no partial overwrite)", async () => {
-    const proj = (civId: string) => ({ civId, displayName: civId.toUpperCase(), protocolVersion: "1.0.0", turn: 1, running: true, population: 1, updatedAt: new Date().toISOString() });
-    const { service, connector } = await newServiceAndConnector(federationConfig({ apiBaseUrl: world.baseUrl() }));
+    const proj = (civId: string) => ({
+      civId,
+      displayName: civId.toUpperCase(),
+      protocolVersion: "1.0.0",
+      turn: 1,
+      running: true,
+      population: 1,
+      updatedAt: new Date().toISOString(),
+    });
+    const { service, connector } = await newServiceAndConnector(
+      federationConfig({ apiBaseUrl: world.baseUrl() }),
+    );
     // First refresh succeeds and caches civ_b.
     world.directoryPages = { "": { items: [proj("civ_b")], nextCursor: null } };
     await connector.refreshDirectory();
@@ -259,24 +324,46 @@ describe("FederationConnector against a mock World", () => {
   });
 
   it("aborts and preserves cache when the directory cursor cycles", async () => {
-    const proj = (civId: string) => ({ civId, displayName: civId.toUpperCase(), protocolVersion: "1.0.0", turn: 1, running: true, population: 1, updatedAt: new Date().toISOString() });
-    const { service, connector } = await newServiceAndConnector(federationConfig({ apiBaseUrl: world.baseUrl() }));
+    const proj = (civId: string) => ({
+      civId,
+      displayName: civId.toUpperCase(),
+      protocolVersion: "1.0.0",
+      turn: 1,
+      running: true,
+      population: 1,
+      updatedAt: new Date().toISOString(),
+    });
+    const { service, connector } = await newServiceAndConnector(
+      federationConfig({ apiBaseUrl: world.baseUrl() }),
+    );
     // Page 2 points back to itself -> cycle. Nothing should be committed.
-    world.directoryPages = { "": { items: [proj("civ_b")], nextCursor: "loop" }, loop: { items: [proj("civ_c")], nextCursor: "loop" } };
+    world.directoryPages = {
+      "": { items: [proj("civ_b")], nextCursor: "loop" },
+      loop: { items: [proj("civ_c")], nextCursor: "loop" },
+    };
     await connector.refreshDirectory();
     expect((await service.getSnapshot()).knownCivilizations).toHaveLength(0);
   });
 
   it("flushes outbox events and interactions with stable idempotency keys", async () => {
-    const { service, connector } = await newServiceAndConnector(federationConfig({ apiBaseUrl: world.baseUrl() }));
-    await service.exportLocalEvent({ id: "e1", type: "lawEnacted", message: "A law", simulationId: "default", turn: 1, createdAt: new Date(0).toISOString() });
+    const { service, connector } = await newServiceAndConnector(
+      federationConfig({ apiBaseUrl: world.baseUrl() }),
+    );
+    await service.exportLocalEvent({
+      id: "e1",
+      type: "lawEnacted",
+      message: "A law",
+      simulationId: "default",
+      turn: 1,
+      createdAt: new Date(0).toISOString(),
+    });
     await service.submitInteraction({
       idempotencyKey: "intent:default:agent_a:contact:civ_b:4",
       kind: "contact",
       source: "civ_a",
       target: "civ_b",
       authorityDecision: { mode: "president", ref: "term-1" },
-      payload: { greeting: "hi" }
+      payload: { greeting: "hi" },
     });
     await connector.flushOutbox();
     expect(world.events).toHaveLength(1);
@@ -303,7 +390,12 @@ describe("FederationConnector against a mock World", () => {
   });
 
   it("registers via onboarding token and then signs with the assigned key", async () => {
-    const config = federationConfig({ apiBaseUrl: world.baseUrl(), civId: undefined, keyId: undefined, onboardingToken: "tok-1" });
+    const config = federationConfig({
+      apiBaseUrl: world.baseUrl(),
+      civId: undefined,
+      keyId: undefined,
+      onboardingToken: "tok-1",
+    });
     const { service, connector } = await newServiceAndConnector(config);
     await connector.register();
     expect(world.registrations).toHaveLength(1);
@@ -335,17 +427,47 @@ describe("engine turns never depend on the World", () => {
       autoStart: false,
       adminApiKey: "k",
       simulation: {
-        worldSize: 8, actorsPerTurn: 2, turnIntervalMs: 30_000, proposalVotingWindowTurns: 20,
-        quorumRatio: 0.5, supermajorityRatio: 2 / 3, maxConsecutiveConverses: 3, conversationSilenceThreshold: 8,
-        startResources: 10, upkeepPerAction: 1, gatherYield: 3, gatherBase: 1, tileMaxProductivity: 6, tileRegenInterval: 4, electionWindowTurns: 6
+        worldSize: 8,
+        actorsPerTurn: 2,
+        turnIntervalMs: 30_000,
+        proposalVotingWindowTurns: 20,
+        quorumRatio: 0.5,
+        supermajorityRatio: 2 / 3,
+        maxConsecutiveConverses: 3,
+        conversationSilenceThreshold: 8,
+        startResources: 10,
+        upkeepPerAction: 1,
+        gatherYield: 3,
+        gatherBase: 1,
+        tileMaxProductivity: 6,
+        tileRegenInterval: 4,
+        electionWindowTurns: 6,
       },
       governanceDefaults: {
-        presidentTermTurns: 30, presidentCanTax: true, presidentCanSpend: true, presidentCanFine: true,
-        presidentCanPardon: true, presidentCanDecree: true, taxCapPerAction: 2, fineMax: 4, proposalCost: 2, changeTileCost: 2
+        presidentTermTurns: 30,
+        presidentCanTax: true,
+        presidentCanSpend: true,
+        presidentCanFine: true,
+        presidentCanPardon: true,
+        presidentCanDecree: true,
+        taxCapPerAction: 2,
+        fineMax: 4,
+        proposalCost: 2,
+        changeTileCost: 2,
       },
-      ai: { provider: "mock", deployments: { "gpt-5.4": "gpt-5.4", "grok-4.3": "grok-4.3", "deepseek-v4-pro": "d", "kimi-k2.6": "k" }, requestTimeoutMs: 20_000, maxOutputTokens: 700 },
+      ai: {
+        provider: "mock",
+        deployments: {
+          "gpt-5.4": "gpt-5.4",
+          "grok-4.3": "grok-4.3",
+          "deepseek-v4-pro": "d",
+          "kimi-k2.6": "k",
+        },
+        requestTimeoutMs: 20_000,
+        maxOutputTokens: 700,
+      },
       federation,
-      telemetry: {}
+      telemetry: {},
     };
   }
 
@@ -354,7 +476,13 @@ describe("engine turns never depend on the World", () => {
     const config = appConfig(federationConfig({ apiBaseUrl: "http://127.0.0.1:1/world/v1" }));
     const store = new MemorySimulationStore();
     const service = new FederationService(store, config.federation!, new EventBus(), "default");
-    const engine = new SimulationEngine(config, store, createAiProvider(config.ai), new EventBus(), service);
+    const engine = new SimulationEngine(
+      config,
+      store,
+      createAiProvider(config.ai),
+      new EventBus(),
+      service,
+    );
 
     await engine.start();
     engine.shutdown();

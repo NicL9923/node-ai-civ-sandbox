@@ -64,12 +64,20 @@ export function WireSurface({
 
       <div className="wire-body">
         {route.view === "feed" ? (
-          <WireFeed subscribe={subscribe} directory={directory} actions={actions} nowMs={nowMs} baseUrl={baseUrl} />
+          <WireFeed
+            subscribe={subscribe}
+            directory={directory}
+            actions={actions}
+            nowMs={nowMs}
+            baseUrl={baseUrl}
+          />
         ) : route.view === "account" ? (
           <AccountProfile
             accountId={route.accountId}
             tab={route.tab}
-            onSelectTab={(tab: WireTab) => navigate({ view: "account", accountId: route.accountId, tab })}
+            onSelectTab={(tab: WireTab) =>
+              navigate({ view: "account", accountId: route.accountId, tab })
+            }
             directory={directory}
             actions={actions}
             nowMs={nowMs}

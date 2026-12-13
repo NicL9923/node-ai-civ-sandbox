@@ -15,7 +15,10 @@ function urlOf(input: RequestInfo | URL): string {
 }
 
 function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
 }
 
 function makeBus() {
@@ -26,7 +29,7 @@ function makeBus() {
       return () => listeners.delete(l);
     },
     emit: (e: WorldEvent) => {
-      for (const l of [...listeners]) l(e);
+      for (const l of Array.from(listeners)) l(e);
     },
   };
 }
@@ -46,7 +49,9 @@ describe("useSocialFeed", () => {
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current.posts.map((p) => p.postId)).toEqual(["p3", "p2"]);
     expect(result.current.hasMore).toBe(true);
@@ -66,7 +71,9 @@ describe("useSocialFeed", () => {
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.posts).toHaveLength(1));
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.posts.map((p) => p.postId)).toEqual(["p3", "p2"]));
@@ -80,13 +87,18 @@ describe("useSocialFeed", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
         if (url.includes("/social/feed")) {
-          return json({ items: [makePost({ postId: "p2", worldsequence: "2" })], nextCursor: "c1" });
+          return json({
+            items: [makePost({ postId: "p2", worldsequence: "2" })],
+            nextCursor: "c1",
+          });
         }
         throw new Error(`unexpected ${url}`);
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.posts).toHaveLength(1));
 
     const live = makePost({ postId: "p9", worldsequence: "9" });
@@ -111,10 +123,14 @@ describe("useSocialFeed", () => {
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.posts).toHaveLength(1));
 
-    act(() => bus.emit(makeSocialEvent(SOCIAL_EVENT_TYPES.postLiked, { postId: "p2", accountId: "a" })));
+    act(() =>
+      bus.emit(makeSocialEvent(SOCIAL_EVENT_TYPES.postLiked, { postId: "p2", accountId: "a" })),
+    );
     await waitFor(() => expect(result.current.posts[0].likeCount).toBe(7));
     unmount();
   });
@@ -125,13 +141,18 @@ describe("useSocialFeed", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
         if (url.includes("/social/feed")) {
-          return json({ items: [makePost({ postId: "p2", worldsequence: "2", text: "secret" })], nextCursor: null });
+          return json({
+            items: [makePost({ postId: "p2", worldsequence: "2", text: "secret" })],
+            nextCursor: null,
+          });
         }
         throw new Error(`unexpected ${url}`);
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.posts).toHaveLength(1));
 
     act(() =>
@@ -157,19 +178,32 @@ describe("useSocialFeed", () => {
         const url = urlOf(input);
         if (url.includes("/social/feed")) {
           call += 1;
-          return json({ items: [makePost({ postId: `snap${call}`, worldsequence: String(call) })], nextCursor: null });
+          return json({
+            items: [makePost({ postId: `snap${call}`, worldsequence: String(call) })],
+            nextCursor: null,
+          });
         }
         throw new Error(`unexpected ${url}`);
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useSocialFeed(bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.posts).toHaveLength(1));
-    act(() => bus.emit(makeSocialEvent(SOCIAL_EVENT_TYPES.postCreated, { post: makePost({ postId: "live", worldsequence: "99" }) })));
+    act(() =>
+      bus.emit(
+        makeSocialEvent(SOCIAL_EVENT_TYPES.postCreated, {
+          post: makePost({ postId: "live", worldsequence: "99" }),
+        }),
+      ),
+    );
     expect(result.current.liveIds.size).toBe(1);
 
     act(() => result.current.refresh());
-    await waitFor(() => expect(result.current.posts.some((p) => p.postId.startsWith("snap"))).toBe(true));
+    await waitFor(() =>
+      expect(result.current.posts.some((p) => p.postId.startsWith("snap"))).toBe(true),
+    );
     expect(result.current.liveIds.size).toBe(0);
     expect(result.current.posts.some((p) => p.postId === "live")).toBe(false);
     unmount();

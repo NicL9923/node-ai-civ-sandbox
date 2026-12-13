@@ -20,10 +20,15 @@ function json(body: unknown): Response {
 /** A controllable SSE stream Response. */
 function makeStream() {
   let controller!: ReadableStreamDefaultController<Uint8Array>;
-  const stream = new ReadableStream<Uint8Array>({ start(c) { controller = c; } });
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c;
+    },
+  });
   return {
     response: new Response(stream, { status: 200 }),
-    push: (evt: object) => controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(evt)}\n\n`)),
+    push: (evt: object) =>
+      controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(evt)}\n\n`)),
   };
 }
 

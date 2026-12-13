@@ -92,5 +92,8 @@ export interface SocialPort {
    * when includeOfficial is true, to the official account), so the engine can add a single bounded
    * personal memory. Deduped by postId across turns.
    */
-  takeDirectRepliesForAgent(localAgentId: string, includeOfficial: boolean): Promise<SocialDirectReply[]>;
+  takeDirectRepliesForAgent(
+    localAgentId: string,
+    includeOfficial: boolean,
+  ): Promise<SocialDirectReply[]>;
 }

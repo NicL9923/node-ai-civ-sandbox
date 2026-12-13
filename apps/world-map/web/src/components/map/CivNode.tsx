@@ -32,7 +32,9 @@ export function CivNode({ civ, x, y, state, selected, reducedMotion, onSelect }:
   };
 
   const label = `${civ.displayName}. ${describeLiveness(state)}. Population ${formatPopulation(civ.population)}.${
-    civ.president?.name ? ` Led by ${civ.president.title ?? "President"} ${civ.president.name}.` : ""
+    civ.president?.name
+      ? ` Led by ${civ.president.title ?? "President"} ${civ.president.name}.`
+      : ""
   }`;
 
   return (
@@ -53,9 +55,23 @@ export function CivNode({ civ, x, y, state, selected, reducedMotion, onSelect }:
         <circle className="civ-node__pulse civ-node__pulse--on" r={10} strokeWidth={1.5} />
       ) : null}
       {state === "stopped" ? (
-        <rect x={-6} y={-6} width={12} height={12} fill={paint.fill} stroke={paint.stroke} strokeWidth={2} />
+        <rect
+          x={-6}
+          y={-6}
+          width={12}
+          height={12}
+          fill={paint.fill}
+          stroke={paint.stroke}
+          strokeWidth={2}
+        />
       ) : (
-        <circle className="civ-node__body" r={7} fill={paint.fill} stroke={paint.stroke} strokeWidth={2} />
+        <circle
+          className="civ-node__body"
+          r={7}
+          fill={paint.fill}
+          stroke={paint.stroke}
+          strokeWidth={2}
+        />
       )}
       <circle className="civ-node__ring" r={13} />
       <text className="civ-node__label" x={0} y={26} textAnchor="middle">

@@ -2,15 +2,10 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "@ai-civ/federation-contracts";
 import type { Clock, NonceSource, SigningCredentials } from "./signing.js";
 import { HmacSigner, RandomNonceSource, SystemClock } from "./signing.js";
-import type {
-  RetryPolicy,
-  Sleeper,
-  WorldTransport,
-} from "./transport.js";
+import type { RetryPolicy, Sleeper, WorldTransport } from "./transport.js";
 import {
   defaultRetryPolicy,
   HttpWorldTransport,
-  readProblem,
   sendWithRetry,
   TimerSleeper,
   WorldHttpError,
@@ -92,7 +87,10 @@ function mergeRetry(policy: Partial<RetryPolicy> | undefined): RetryPolicy {
 
 function responseData<T>(result: ClientResult<T>): T {
   if (result.response.ok && result.data !== undefined) return result.data;
-  throw new WorldHttpError(result.response.status, result.error as components["schemas"]["ProblemDetails"] | undefined);
+  throw new WorldHttpError(
+    result.response.status,
+    result.error as components["schemas"]["ProblemDetails"] | undefined,
+  );
 }
 
 export class WorldFederationDriver {
@@ -127,40 +125,52 @@ export class WorldFederationDriver {
   }
 
   async register(body: RegistrationRequest, idempotencyKey: string): Promise<RegistrationResponse> {
-    return responseData(await this.client.POST("/civilizations/register", {
-      params: { header: { "Idempotency-Key": idempotencyKey } },
-      body,
-    }));
+    return responseData(
+      await this.client.POST("/civilizations/register", {
+        params: { header: { "Idempotency-Key": idempotencyKey } },
+        body,
+      }),
+    );
   }
 
   async heartbeat(civId: string, body: Heartbeat): Promise<HeartbeatAck> {
-    return responseData(await this.client.POST("/civilizations/{civId}/heartbeat", {
-      params: {
-        path: { civId },
-        header: this.authHeaders(),
-      },
-      body,
-    }));
+    return responseData(
+      await this.client.POST("/civilizations/{civId}/heartbeat", {
+        params: {
+          path: { civId },
+          header: this.authHeaders(),
+        },
+        body,
+      }),
+    );
   }
 
-  async pushEvents(civId: string, body: EventBatch, idempotencyKey: string): Promise<EventBatchResult> {
-    return responseData(await this.client.POST("/civilizations/{civId}/events/batch", {
-      params: {
-        path: { civId },
-        header: this.authHeaders(idempotencyKey),
-      },
-      body,
-    }));
+  async pushEvents(
+    civId: string,
+    body: EventBatch,
+    idempotencyKey: string,
+  ): Promise<EventBatchResult> {
+    return responseData(
+      await this.client.POST("/civilizations/{civId}/events/batch", {
+        params: {
+          path: { civId },
+          header: this.authHeaders(idempotencyKey),
+        },
+        body,
+      }),
+    );
   }
 
   async pullCommands(civId: string, after: string | null, limit: number): Promise<CommandPage> {
-    return responseData(await this.client.GET("/civilizations/{civId}/commands", {
-      params: {
-        path: { civId },
-        query: { ...(after ? { after } : {}), limit },
-        header: this.authHeaders(),
-      },
-    }));
+    return responseData(
+      await this.client.GET("/civilizations/{civId}/commands", {
+        params: {
+          path: { civId },
+          query: { ...(after ? { after } : {}), limit },
+          header: this.authHeaders(),
+        },
+      }),
+    );
   }
 
   async ackCommand(
@@ -169,38 +179,48 @@ export class WorldFederationDriver {
     body: CommandAck,
     idempotencyKey: string,
   ): Promise<CommandAckResult> {
-    return responseData(await this.client.POST("/civilizations/{civId}/commands/{commandId}/ack", {
-      params: {
-        path: { civId, commandId },
-        header: this.authHeaders(idempotencyKey),
-      },
-      body,
-    }));
+    return responseData(
+      await this.client.POST("/civilizations/{civId}/commands/{commandId}/ack", {
+        params: {
+          path: { civId, commandId },
+          header: this.authHeaders(idempotencyKey),
+        },
+        body,
+      }),
+    );
   }
 
   async submitInteraction(body: InteractionRequest, idempotencyKey: string): Promise<Accepted> {
-    return responseData(await this.client.POST("/interactions", {
-      params: { header: this.authHeaders(idempotencyKey) },
-      body,
-    }));
+    return responseData(
+      await this.client.POST("/interactions", {
+        params: { header: this.authHeaders(idempotencyKey) },
+        body,
+      }),
+    );
   }
 
   async getInteraction(interactionId: string): Promise<Interaction> {
-    return responseData(await this.client.GET("/interactions/{interactionId}", {
-      params: { path: { interactionId }, header: this.authHeaders() },
-    }));
+    return responseData(
+      await this.client.GET("/interactions/{interactionId}", {
+        params: { path: { interactionId }, header: this.authHeaders() },
+      }),
+    );
   }
 
   async listCivilizations(after?: string, limit?: number): Promise<CivilizationListPage> {
-    return responseData(await this.client.GET("/civilizations", {
-      params: { query: { ...(after ? { after } : {}), ...(limit ? { limit } : {}) } },
-    }));
+    return responseData(
+      await this.client.GET("/civilizations", {
+        params: { query: { ...(after ? { after } : {}), ...(limit ? { limit } : {}) } },
+      }),
+    );
   }
 
   async getCivilization(civId: string): Promise<PublicProjection> {
-    return responseData(await this.client.GET("/civilizations/{civId}", {
-      params: { path: { civId } },
-    }));
+    return responseData(
+      await this.client.GET("/civilizations/{civId}", {
+        params: { path: { civId } },
+      }),
+    );
   }
 
   async listRelationships(
@@ -210,49 +230,75 @@ export class WorldFederationDriver {
   }
 
   async listEvents(after?: string, limit?: number): Promise<EventPage> {
-    return responseData(await this.client.GET("/events", {
-      params: { query: { ...(after ? { after } : {}), ...(limit ? { limit } : {}) } },
-    }));
+    return responseData(
+      await this.client.GET("/events", {
+        params: { query: { ...(after ? { after } : {}), ...(limit ? { limit } : {}) } },
+      }),
+    );
   }
 
   async syncSocialAccounts(
     body: SocialAccountSyncRequest,
     idempotencyKey: string,
   ): Promise<SocialAccountSyncResponse> {
-    return responseData(await this.client.POST("/social/accounts/sync", {
-      params: { header: this.authHeaders(idempotencyKey) },
-      body,
-    }));
+    return responseData(
+      await this.client.POST("/social/accounts/sync", {
+        params: { header: this.authHeaders(idempotencyKey) },
+        body,
+      }),
+    );
   }
 
   async getSocialAccount(accountId: string): Promise<SocialAccount> {
-    return responseData(await this.client.GET("/social/accounts/{accountId}", {
-      params: { path: { accountId } },
-    }));
+    return responseData(
+      await this.client.GET("/social/accounts/{accountId}", {
+        params: { path: { accountId } },
+      }),
+    );
   }
 
-  async listSocialAccountPosts(accountId: string, query: SocialPageQuery = {}): Promise<SocialPostPage> {
-    return responseData(await this.client.GET("/social/accounts/{accountId}/posts", {
-      params: { path: { accountId }, query },
-    }));
+  async listSocialAccountPosts(
+    accountId: string,
+    query: SocialPageQuery = {},
+  ): Promise<SocialPostPage> {
+    return responseData(
+      await this.client.GET("/social/accounts/{accountId}/posts", {
+        params: { path: { accountId }, query },
+      }),
+    );
   }
 
-  async listSocialFollowingFeed(accountId: string, query: SocialPageQuery = {}): Promise<SocialPostPage> {
-    return responseData(await this.client.GET("/social/accounts/{accountId}/feed", {
-      params: { path: { accountId }, query },
-    }));
+  async listSocialFollowingFeed(
+    accountId: string,
+    query: SocialPageQuery = {},
+  ): Promise<SocialPostPage> {
+    return responseData(
+      await this.client.GET("/social/accounts/{accountId}/feed", {
+        params: { path: { accountId }, query },
+      }),
+    );
   }
 
-  async listSocialFollowers(accountId: string, query: SocialPageQuery = {}): Promise<SocialAccountPage> {
-    return responseData(await this.client.GET("/social/accounts/{accountId}/followers", {
-      params: { path: { accountId }, query },
-    }));
+  async listSocialFollowers(
+    accountId: string,
+    query: SocialPageQuery = {},
+  ): Promise<SocialAccountPage> {
+    return responseData(
+      await this.client.GET("/social/accounts/{accountId}/followers", {
+        params: { path: { accountId }, query },
+      }),
+    );
   }
 
-  async listSocialFollowing(accountId: string, query: SocialPageQuery = {}): Promise<SocialAccountPage> {
-    return responseData(await this.client.GET("/social/accounts/{accountId}/following", {
-      params: { path: { accountId }, query },
-    }));
+  async listSocialFollowing(
+    accountId: string,
+    query: SocialPageQuery = {},
+  ): Promise<SocialAccountPage> {
+    return responseData(
+      await this.client.GET("/social/accounts/{accountId}/following", {
+        params: { path: { accountId }, query },
+      }),
+    );
   }
 
   async setSocialFollow(
@@ -261,13 +307,15 @@ export class WorldFederationDriver {
     body: SocialFollowSetRequest,
     idempotencyKey: string,
   ): Promise<SocialFollow> {
-    return responseData(await this.client.PUT("/social/accounts/{accountId}/following/{targetAccountId}", {
-      params: {
-        path: { accountId, targetAccountId },
-        header: this.authHeaders(idempotencyKey),
-      },
-      body,
-    }));
+    return responseData(
+      await this.client.PUT("/social/accounts/{accountId}/following/{targetAccountId}", {
+        params: {
+          path: { accountId, targetAccountId },
+          header: this.authHeaders(idempotencyKey),
+        },
+        body,
+      }),
+    );
   }
 
   async listSocialGlobalFeed(query: SocialPageQuery = {}): Promise<SocialPostPage> {
@@ -278,22 +326,28 @@ export class WorldFederationDriver {
     body: SocialPostCreateRequest,
     idempotencyKey: string,
   ): Promise<SocialPost> {
-    return responseData(await this.client.POST("/social/posts", {
-      params: { header: this.authHeaders(idempotencyKey) },
-      body,
-    }));
+    return responseData(
+      await this.client.POST("/social/posts", {
+        params: { header: this.authHeaders(idempotencyKey) },
+        body,
+      }),
+    );
   }
 
   async getSocialPost(postId: string): Promise<SocialPost> {
-    return responseData(await this.client.GET("/social/posts/{postId}", {
-      params: { path: { postId } },
-    }));
+    return responseData(
+      await this.client.GET("/social/posts/{postId}", {
+        params: { path: { postId } },
+      }),
+    );
   }
 
   async getSocialThread(postId: string, query: SocialPageQuery = {}): Promise<SocialThreadPage> {
-    return responseData(await this.client.GET("/social/posts/{postId}/thread", {
-      params: { path: { postId }, query },
-    }));
+    return responseData(
+      await this.client.GET("/social/posts/{postId}/thread", {
+        params: { path: { postId }, query },
+      }),
+    );
   }
 
   async tombstoneSocialPost(
@@ -301,13 +355,15 @@ export class WorldFederationDriver {
     body: SocialPostTombstoneRequest,
     idempotencyKey: string,
   ): Promise<SocialPost> {
-    return responseData(await this.client.POST("/social/posts/{postId}/tombstone", {
-      params: {
-        path: { postId },
-        header: this.authHeaders(idempotencyKey),
-      },
-      body,
-    }));
+    return responseData(
+      await this.client.POST("/social/posts/{postId}/tombstone", {
+        params: {
+          path: { postId },
+          header: this.authHeaders(idempotencyKey),
+        },
+        body,
+      }),
+    );
   }
 
   async setSocialPostLike(
@@ -316,13 +372,15 @@ export class WorldFederationDriver {
     body: SocialReactionSetRequest,
     idempotencyKey: string,
   ): Promise<SocialReaction> {
-    return responseData(await this.client.PUT("/social/posts/{postId}/likes/{accountId}", {
-      params: {
-        path: { postId, accountId },
-        header: this.authHeaders(idempotencyKey),
-      },
-      body,
-    }));
+    return responseData(
+      await this.client.PUT("/social/posts/{postId}/likes/{accountId}", {
+        params: {
+          path: { postId, accountId },
+          header: this.authHeaders(idempotencyKey),
+        },
+        body,
+      }),
+    );
   }
 
   private createClient(): ReturnType<typeof createClient<paths>> {

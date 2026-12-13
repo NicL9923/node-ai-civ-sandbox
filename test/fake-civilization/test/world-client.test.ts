@@ -5,10 +5,11 @@ import { createInitialState } from "../src/state.js";
 import { ScriptedTransport } from "../src/transport.js";
 import { WorldFederationDriver } from "../src/world-client.js";
 
-const response = (status: number, body: unknown) => new Response(JSON.stringify(body), {
-  status,
-  headers: { "content-type": "application/json" },
-});
+const response = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
 const usedGeneratedPaths = [
   "/civilizations/register",
@@ -68,11 +69,14 @@ describe("WorldFederationDriver", () => {
       clock: { now: () => new Date("2026-01-01T00:00:00.000Z") },
       nonceSource: { next: () => "nonce-1" },
     });
-    await driver.register({
-      onboardingToken: "not-logged",
-      displayName: "Aurora",
-      capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-    }, "register-1");
+    await driver.register(
+      {
+        onboardingToken: "not-logged",
+        displayName: "Aurora",
+        capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+      },
+      "register-1",
+    );
     await driver.heartbeat("civ_aurora", {
       projection: {
         civId: "civ_aurora",
@@ -123,18 +127,21 @@ describe("WorldFederationDriver", () => {
       registeredAt: "2026-01-01T00:00:00.000Z",
     };
     state.projection.civId = "civ_aurora";
-    const civilization = new FakeCivilization({
-      alias: "aurora",
-      displayName: "Aurora",
-      worldBaseUrl: "https://world.test/world/v1",
-      hmacSecret: "never-journal-this",
-      capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-    }, {
-      state,
-      transport,
-      clock: { now: () => new Date("2026-01-01T00:00:00.000Z") },
-      nonceSource: { next: () => "nonce" },
-    });
+    const civilization = new FakeCivilization(
+      {
+        alias: "aurora",
+        displayName: "Aurora",
+        worldBaseUrl: "https://world.test/world/v1",
+        hmacSecret: "never-journal-this",
+        capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+      },
+      {
+        state,
+        transport,
+        clock: { now: () => new Date("2026-01-01T00:00:00.000Z") },
+        nonceSource: { next: () => "nonce" },
+      },
+    );
     for (const fault of [
       "invalid-signature",
       "stale-timestamp",

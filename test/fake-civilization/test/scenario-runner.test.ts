@@ -163,7 +163,12 @@ class ScenarioActorStub implements ScenarioCivilization {
   }
 
   async tombstoneSocialPost(): Promise<components["schemas"]["SocialPost"]> {
-    return { ...socialPost("acct-1"), status: "tombstoned", text: null, tombstonedAt: "2026-01-01T00:01:00.000Z" };
+    return {
+      ...socialPost("acct-1"),
+      status: "tombstoned",
+      text: null,
+      tombstonedAt: "2026-01-01T00:01:00.000Z",
+    };
   }
 
   async setSocialPostLike(
@@ -188,49 +193,56 @@ class ScenarioActorStub implements ScenarioCivilization {
 }
 
 function socialAccount(accountId: string): components["schemas"]["SocialAccount"] {
-    return {
-      accountId,
-      actor: { civId: "civ_aurora", localAgentId: "agent-1", displayName: "Agent One", kind: "agent" },
-      status: "active",
-      bio: "",
-      followerCount: 0,
-      followingCount: 0,
-      postCount: 0,
-      rateLimitPolicy: {
-        postCooldownSeconds: 0,
-        postsPerWindow: 10,
-        reactionsPerWindow: 10,
-        followsPerWindow: 10,
-        windowSeconds: 60,
-      },
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-      worldsequence: "1",
-    };
+  return {
+    accountId,
+    actor: {
+      civId: "civ_aurora",
+      localAgentId: "agent-1",
+      displayName: "Agent One",
+      kind: "agent",
+    },
+    status: "active",
+    bio: "",
+    followerCount: 0,
+    followingCount: 0,
+    postCount: 0,
+    rateLimitPolicy: {
+      postCooldownSeconds: 0,
+      postsPerWindow: 10,
+      reactionsPerWindow: 10,
+      followsPerWindow: 10,
+      windowSeconds: 60,
+    },
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    worldsequence: "1",
+  };
 }
 
-function socialPost(
-  accountId: string,
-  parentPostId?: string,
-): components["schemas"]["SocialPost"] {
-    return {
-      postId: "post-1",
-      author: {
-        accountId,
-        actor: { civId: "civ_aurora", localAgentId: "agent-1", displayName: "Agent One", kind: "agent" },
-        status: "active",
+function socialPost(accountId: string, parentPostId?: string): components["schemas"]["SocialPost"] {
+  return {
+    postId: "post-1",
+    author: {
+      accountId,
+      actor: {
+        civId: "civ_aurora",
+        localAgentId: "agent-1",
+        displayName: "Agent One",
+        kind: "agent",
       },
-      status: "published",
-      text: "hello",
-      parentPostId: parentPostId ?? null,
-      conversationRootPostId: "post-1",
-      replyDepth: parentPostId ? 1 : 0,
-      replyCount: 0,
-      likeCount: 0,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      tombstonedAt: null,
-      worldsequence: "1",
-    };
+      status: "active",
+    },
+    status: "published",
+    text: "hello",
+    parentPostId: parentPostId ?? null,
+    conversationRootPostId: "post-1",
+    replyDepth: parentPostId ? 1 : 0,
+    replyCount: 0,
+    likeCount: 0,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    tombstonedAt: null,
+    worldsequence: "1",
+  };
 }
 
 describe("scenario fixtures", () => {
@@ -249,49 +261,66 @@ describe("scenario fixtures", () => {
 
   it("replays prior operations, matches expected errors, and uses primitive assertions", async () => {
     const actor = new ScenarioActorStub();
-    const result = await runScenario({
-      schemaVersion: "1",
-      name: "runner",
-      actors: {
-        aurora: {
-          displayName: "Aurora",
-          credentialRef: "aurora",
-          capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+    const result = await runScenario(
+      {
+        schemaVersion: "1",
+        name: "runner",
+        actors: {
+          aurora: {
+            displayName: "Aurora",
+            credentialRef: "aurora",
+            capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+          },
         },
+        steps: [
+          { id: "register", op: "register", actor: "aurora", idempotencyKey: "register-1" },
+          { op: "replay", stepId: "register", saveAs: "duplicate" },
+          { op: "assert", actual: "/duplicate/duplicate", equals: true },
+          { op: "setAuthFault", actor: "aurora", fault: "invalid-signature" },
+          {
+            op: "heartbeat",
+            actor: "aurora",
+            expectError: { status: 401, code: "invalid_signature" },
+            saveAs: "authError",
+          },
+          { op: "assert", actual: "/authError/status", equals: 401 },
+        ],
       },
-      steps: [
-        { id: "register", op: "register", actor: "aurora", idempotencyKey: "register-1" },
-        { op: "replay", stepId: "register", saveAs: "duplicate" },
-        { op: "assert", actual: "/duplicate/duplicate", equals: true },
-        { op: "setAuthFault", actor: "aurora", fault: "invalid-signature" },
-        { op: "heartbeat", actor: "aurora", expectError: { status: 401, code: "invalid_signature" }, saveAs: "authError" },
-        { op: "assert", actual: "/authError/status", equals: 401 },
-      ],
-    }, { createActor: () => actor });
+      { createActor: () => actor },
+    );
     expect(result.completedSteps).toBe(6);
     expect(actor.registerCalls).toBe(2);
   });
 
   it("rejects arrange without injected host controls", async () => {
-    await expect(runScenario({
-      schemaVersion: "1",
-      name: "host required",
-      actors: {},
-      steps: [{ op: "arrange", action: "queueCommand" }],
-    }, {
-      createActor: () => new ScenarioActorStub(),
-    })).rejects.toBeInstanceOf(ScenarioHostControlError);
+    await expect(
+      runScenario(
+        {
+          schemaVersion: "1",
+          name: "host required",
+          actors: {},
+          steps: [{ op: "arrange", action: "queueCommand" }],
+        },
+        {
+          createActor: () => new ScenarioActorStub(),
+        },
+      ),
+    ).rejects.toBeInstanceOf(ScenarioHostControlError);
   });
 
   it("rejects operations outside the fixed DSL during loading", async () => {
     const directory = await mkdtemp(join(tmpdir(), "fake-civ-scenario-"));
     const path = join(directory, "invalid.json");
-    await writeFile(path, JSON.stringify({
-      schemaVersion: "1",
-      name: "invalid",
-      actors: {},
-      steps: [{ op: "eval", value: "process.exit()" }],
-    }), "utf8");
+    await writeFile(
+      path,
+      JSON.stringify({
+        schemaVersion: "1",
+        name: "invalid",
+        actors: {},
+        steps: [{ op: "eval", value: "process.exit()" }],
+      }),
+      "utf8",
+    );
     try {
       await expect(loadScenario(path)).rejects.toThrow("Unsupported scenario operation");
     } finally {
@@ -301,57 +330,62 @@ describe("scenario fixtures", () => {
 
   it("resolves only validated absolute value references into later social inputs", async () => {
     const actor = new ScenarioActorStub();
-    const result = await runScenario(validateScenario({
-      schemaVersion: "1",
-      name: "social references",
-      actors: {
-        aurora: {
-          displayName: "Aurora",
-          credentialRef: "aurora",
-          capabilities: {
-            protocolVersion: "1.0.0",
-            supportedInteractionKinds: ["contact"],
-            features: ["world-wire-social-v1"],
-          },
-        },
-      },
-      steps: [
-        {
-          id: "accounts",
-          op: "syncSocialAccounts",
-          actor: "aurora",
-          body: {
-            civId: "civ_aurora",
-            accounts: [{
-              actor: {
-                civId: "civ_aurora",
-                kind: "agent",
-                localAgentId: "agent-1",
-                displayName: "Agent One",
-              },
-            }],
-          },
-        },
-        {
-          id: "post",
-          op: "createSocialPost",
-          actor: "aurora",
-          body: {
-            authorAccountId: { valueFrom: "/accounts/accounts/0/accountId" },
-            text: "hello",
-            authorization: {
-              actingLocalAgentId: "agent-1",
-              authorityDecision: { mode: "delegated", ref: "post-1" },
+    const result = await runScenario(
+      validateScenario({
+        schemaVersion: "1",
+        name: "social references",
+        actors: {
+          aurora: {
+            displayName: "Aurora",
+            credentialRef: "aurora",
+            capabilities: {
+              protocolVersion: "1.0.0",
+              supportedInteractionKinds: ["contact"],
+              features: ["world-wire-social-v1"],
             },
           },
         },
-        {
-          op: "assert",
-          actual: "/post/author/accountId",
-          equals: { valueFrom: "/accounts/accounts/0/accountId" },
-        },
-      ],
-    }), { createActor: () => actor });
+        steps: [
+          {
+            id: "accounts",
+            op: "syncSocialAccounts",
+            actor: "aurora",
+            body: {
+              civId: "civ_aurora",
+              accounts: [
+                {
+                  actor: {
+                    civId: "civ_aurora",
+                    kind: "agent",
+                    localAgentId: "agent-1",
+                    displayName: "Agent One",
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: "post",
+            op: "createSocialPost",
+            actor: "aurora",
+            body: {
+              authorAccountId: { valueFrom: "/accounts/accounts/0/accountId" },
+              text: "hello",
+              authorization: {
+                actingLocalAgentId: "agent-1",
+                authorityDecision: { mode: "delegated", ref: "post-1" },
+              },
+            },
+          },
+          {
+            op: "assert",
+            actual: "/post/author/accountId",
+            equals: { valueFrom: "/accounts/accounts/0/accountId" },
+          },
+        ],
+      }),
+      { createActor: () => actor },
+    );
 
     expect(actor.lastCreatedPostAuthor).toBe("acct-1");
     expect(result.values.post).toMatchObject({ author: { accountId: "acct-1" } });
@@ -361,77 +395,95 @@ describe("scenario fixtures", () => {
     [{ valueFrom: "relative" }, "absolute JSON Pointer"],
     [{ valueFrom: "/accounts", extra: true }, "unsupported field"],
   ])("rejects malformed value references", (reference, message) => {
-    expect(() => validateScenario({
-      schemaVersion: "1",
-      name: "invalid reference",
-      actors: {
-        aurora: {
-          displayName: "Aurora",
-          credentialRef: "aurora",
-          capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+    expect(() =>
+      validateScenario({
+        schemaVersion: "1",
+        name: "invalid reference",
+        actors: {
+          aurora: {
+            displayName: "Aurora",
+            credentialRef: "aurora",
+            capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+          },
         },
-      },
-      steps: [{ op: "getSocialAccount", actor: "aurora", accountId: reference }],
-    })).toThrow(message);
+        steps: [{ op: "getSocialAccount", actor: "aurora", accountId: reference }],
+      }),
+    ).toThrow(message);
   });
 
   it("accepts contract-valid zero official terms", () => {
-    expect(() => validateScenario({
-      schemaVersion: "1",
-      name: "term zero",
-      actors: {
-        aurora: {
-          displayName: "Aurora",
-          credentialRef: "aurora",
-          capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-        },
-      },
-      steps: [{
-        op: "syncSocialAccounts",
-        actor: "aurora",
-        body: {
-          civId: "civ_aurora",
-          accounts: [{
-            actor: { civId: "civ_aurora", kind: "official", displayName: "Aurora Presidency" },
-            officialAuthority: {
-              presidentLocalAgentId: "agent-president",
-              presidentDisplayName: "President Sol",
-              termNumber: 0,
-              authorityDecision: { mode: "president", ref: "term-0" },
-            },
-          }],
-        },
-      }, {
-        op: "createSocialPost",
-        actor: "aurora",
-        body: {
-          authorAccountId: "acct-official",
-          text: "First term",
-          authorization: {
-            actingLocalAgentId: "agent-president",
-            officialTermNumber: 0,
-            authorityDecision: { mode: "president", ref: "term-0" },
+    expect(() =>
+      validateScenario({
+        schemaVersion: "1",
+        name: "term zero",
+        actors: {
+          aurora: {
+            displayName: "Aurora",
+            credentialRef: "aurora",
+            capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
           },
         },
-      }],
-    })).not.toThrow();
+        steps: [
+          {
+            op: "syncSocialAccounts",
+            actor: "aurora",
+            body: {
+              civId: "civ_aurora",
+              accounts: [
+                {
+                  actor: {
+                    civId: "civ_aurora",
+                    kind: "official",
+                    displayName: "Aurora Presidency",
+                  },
+                  officialAuthority: {
+                    presidentLocalAgentId: "agent-president",
+                    presidentDisplayName: "President Sol",
+                    termNumber: 0,
+                    authorityDecision: { mode: "president", ref: "term-0" },
+                  },
+                },
+              ],
+            },
+          },
+          {
+            op: "createSocialPost",
+            actor: "aurora",
+            body: {
+              authorAccountId: "acct-official",
+              text: "First term",
+              authorization: {
+                actingLocalAgentId: "agent-president",
+                officialTermNumber: 0,
+                authorityDecision: { mode: "president", ref: "term-0" },
+              },
+            },
+          },
+        ],
+      }),
+    ).not.toThrow();
   });
 
   it("does not traverse inherited properties in JSON Pointer reads", async () => {
-    await expect(runScenario({
-      schemaVersion: "1",
-      name: "own properties only",
-      actors: {},
-      steps: [{ op: "assert", actual: "/constructor", exists: false }],
-    }, { createActor: () => new ScenarioActorStub() })).resolves.toMatchObject({
+    await expect(
+      runScenario(
+        {
+          schemaVersion: "1",
+          name: "own properties only",
+          actors: {},
+          steps: [{ op: "assert", actual: "/constructor", exists: false }],
+        },
+        { createActor: () => new ScenarioActorStub() },
+      ),
+    ).resolves.toMatchObject({
       completedSteps: 1,
     });
   });
 
   it("keeps the Unicode boundary fixture at 280 and 281 code points", async () => {
-    const fixture = await loadScenario(fileURLToPath(
-      new URL("../scenarios/world-wire-posts.scenario.json", import.meta.url),
-    ));
+    const fixture = await loadScenario(
+      fileURLToPath(new URL("../scenarios/world-wire-posts.scenario.json", import.meta.url)),
+    );
     const creates = fixture.steps.filter((step) => step.op === "createSocialPost");
     const at280 = creates.find((step) => step.idempotencyKey === "wire-post-unicode-280");
     const at281 = creates.find((step) => step.idempotencyKey === "wire-post-unicode-281");
@@ -450,68 +502,118 @@ describe("scenario fixtures", () => {
     );
     const steps = scenarios.flatMap((scenario) => scenario.steps);
     const operations = new Set(steps.map((step) => step.op));
-    expect([...operations]).toEqual(expect.arrayContaining([
-      "syncSocialAccounts",
-      "getSocialAccount",
-      "listSocialAccountPosts",
-      "listSocialFollowingFeed",
-      "listSocialFollowers",
-      "listSocialFollowing",
-      "setSocialFollow",
-      "listSocialGlobalFeed",
-      "createSocialPost",
-      "getSocialPost",
-      "getSocialThread",
-      "tombstoneSocialPost",
-      "setSocialPostLike",
-      "listEvents",
-      "arrange",
-    ]));
+    expect([...operations]).toEqual(
+      expect.arrayContaining([
+        "syncSocialAccounts",
+        "getSocialAccount",
+        "listSocialAccountPosts",
+        "listSocialFollowingFeed",
+        "listSocialFollowers",
+        "listSocialFollowing",
+        "setSocialFollow",
+        "listSocialGlobalFeed",
+        "createSocialPost",
+        "getSocialPost",
+        "getSocialThread",
+        "tombstoneSocialPost",
+        "setSocialPostLike",
+        "listEvents",
+        "arrange",
+      ]),
+    );
     const problemCodes = steps.flatMap((step) =>
-      "expectError" in step && step.expectError?.code ? [step.expectError.code] : []);
-    expect(problemCodes).toEqual(expect.arrayContaining([
-      "content_too_long",
-      "reply_depth_exceeded",
-      "self_follow_forbidden",
-      "idempotency_conflict",
-      "cursor_filter_mismatch",
-    ]));
+      "expectError" in step && step.expectError?.code ? [step.expectError.code] : [],
+    );
+    expect(problemCodes).toEqual(
+      expect.arrayContaining([
+        "content_too_long",
+        "reply_depth_exceeded",
+        "self_follow_forbidden",
+        "idempotency_conflict",
+        "cursor_filter_mismatch",
+      ]),
+    );
   });
 
   it.each([
-    ["actors", {
-      schemaVersion: "1", name: "invalid actor", actors: { aurora: null }, steps: [],
-    }],
-    ["network", {
-      schemaVersion: "1", name: "invalid network", actors: {}, steps: [{ op: "heartbeat" }],
-    }],
-    ["network bounds", {
-      schemaVersion: "1",
-      name: "invalid network bounds",
-      actors: {
-        aurora: {
-          displayName: "Aurora",
-          credentialRef: "aurora",
-          capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-        },
+    [
+      "actors",
+      {
+        schemaVersion: "1",
+        name: "invalid actor",
+        actors: { aurora: null },
+        steps: [],
       },
-      steps: [{ op: "listEvents", actor: "aurora", limit: 201 }],
-    }],
-    ["state", {
-      schemaVersion: "1", name: "invalid state", actors: {}, steps: [{ op: "setOnline", actor: "aurora", online: "true" }],
-    }],
-    ["auth", {
-      schemaVersion: "1", name: "invalid auth", actors: {}, steps: [{ op: "setAuthFault", actor: "aurora", fault: "eval" }],
-    }],
-    ["assert", {
-      schemaVersion: "1", name: "invalid assertion", actors: {}, steps: [{ op: "assert", actual: 4, equals: true }],
-    }],
-    ["arrange", {
-      schemaVersion: "1", name: "invalid arrange", actors: {}, steps: [{ op: "arrange", action: "" }],
-    }],
-    ["replay", {
-      schemaVersion: "1", name: "invalid replay", actors: {}, steps: [{ op: "replay", stepId: "missing" }],
-    }],
+    ],
+    [
+      "network",
+      {
+        schemaVersion: "1",
+        name: "invalid network",
+        actors: {},
+        steps: [{ op: "heartbeat" }],
+      },
+    ],
+    [
+      "network bounds",
+      {
+        schemaVersion: "1",
+        name: "invalid network bounds",
+        actors: {
+          aurora: {
+            displayName: "Aurora",
+            credentialRef: "aurora",
+            capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+          },
+        },
+        steps: [{ op: "listEvents", actor: "aurora", limit: 201 }],
+      },
+    ],
+    [
+      "state",
+      {
+        schemaVersion: "1",
+        name: "invalid state",
+        actors: {},
+        steps: [{ op: "setOnline", actor: "aurora", online: "true" }],
+      },
+    ],
+    [
+      "auth",
+      {
+        schemaVersion: "1",
+        name: "invalid auth",
+        actors: {},
+        steps: [{ op: "setAuthFault", actor: "aurora", fault: "eval" }],
+      },
+    ],
+    [
+      "assert",
+      {
+        schemaVersion: "1",
+        name: "invalid assertion",
+        actors: {},
+        steps: [{ op: "assert", actual: 4, equals: true }],
+      },
+    ],
+    [
+      "arrange",
+      {
+        schemaVersion: "1",
+        name: "invalid arrange",
+        actors: {},
+        steps: [{ op: "arrange", action: "" }],
+      },
+    ],
+    [
+      "replay",
+      {
+        schemaVersion: "1",
+        name: "invalid replay",
+        actors: {},
+        steps: [{ op: "replay", stepId: "missing" }],
+      },
+    ],
   ])("rejects malformed %s DSL shapes with a definition error", (_family, scenario) => {
     expect(() => validateScenario(scenario)).toThrow(ScenarioDefinitionError);
   });

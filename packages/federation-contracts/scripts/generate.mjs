@@ -35,7 +35,9 @@ run(`redocly bundle ${OPENAPI} -o ${BUNDLED} --ext json`);
 
 // 2. TypeScript types (pure types, no runtime; faithful OpenAPI 3.1 support).
 //    Use the shared redocly.yaml so lint rules match the `redocly lint` gate.
-run(`openapi-typescript ${BUNDLED} -o generated/ts/world.v1.d.ts --root-types --redocly redocly.yaml`);
+run(
+  `openapi-typescript ${BUNDLED} -o generated/ts/world.v1.d.ts --root-types --redocly redocly.yaml`,
+);
 
 // 3. C# client + models via the pinned Kiota dotnet tool (restored from the manifest).
 //    Run from repo root so `dotnet tool run` finds .config/dotnet-tools.json.

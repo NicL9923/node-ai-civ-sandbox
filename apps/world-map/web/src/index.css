@@ -24,8 +24,7 @@
   --signal-wash: oklch(0.95 0.035 34);
 
   /* Type */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, Arial,
-    sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, Consolas, monospace;
   --t-2xs: 0.6875rem;
   --t-xs: 0.75rem;

@@ -44,8 +44,20 @@ const repoRoot = path.resolve(workspaceDir, "..", "..");
 const worldPublishDir =
   process.env.WORLD_E2E_PUBLISH_DIR ?? path.join(workspaceDir, ".artifacts", "publish");
 const worldDll = path.join(worldPublishDir, "WorldMap.Api.dll");
-const civEntry = path.join(repoRoot, "apps", "civilization", "dist", "server", "server", "index.js");
-const scenarioPath = path.join(workspaceDir, "scenarios", "real-node-contact-message.scenario.json");
+const civEntry = path.join(
+  repoRoot,
+  "apps",
+  "civilization",
+  "dist",
+  "server",
+  "server",
+  "index.js",
+);
+const scenarioPath = path.join(
+  workspaceDir,
+  "scenarios",
+  "real-node-contact-message.scenario.json",
+);
 
 type AckBody = Parameters<WorldFederationDriver["ackCommand"]>[2];
 
@@ -267,7 +279,9 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     // The Node process is still serving — this is a protocol/liveness outage, not a store loss.
     const health = await fetch(civUrl("/healthz"));
     expect(health.status).toBe(200);
-    expect(Date.now() - lastRealHeartbeatAt).toBeGreaterThanOrEqual(LIVENESS_OFFLINE_SECONDS * 1000);
+    expect(Date.now() - lastRealHeartbeatAt).toBeGreaterThanOrEqual(
+      LIVENESS_OFFLINE_SECONDS * 1000,
+    );
   });
 
   // === 5. Fake civ produces an event (+replay +invalid source) and contact/message (+replays) ===
@@ -279,8 +293,14 @@ test("real-process federation: register, offline/resume, contact+message, exactl
       // Reuse the already-registered fake actor so its registration state persists.
       createActor: (): ScenarioCivilization => fake as unknown as ScenarioCivilization,
     });
-    const contactAccepted = result.values.contactAccepted as { resourceId: string; duplicate?: boolean };
-    const messageAccepted = result.values.messageAccepted as { resourceId: string; duplicate?: boolean };
+    const contactAccepted = result.values.contactAccepted as {
+      resourceId: string;
+      duplicate?: boolean;
+    };
+    const messageAccepted = result.values.messageAccepted as {
+      resourceId: string;
+      duplicate?: boolean;
+    };
     expect(contactAccepted?.resourceId).toBeTruthy();
     expect(messageAccepted?.resourceId).toBeTruthy();
     contactId = contactAccepted.resourceId;
@@ -390,9 +410,9 @@ test("real-process federation: register, offline/resume, contact+message, exactl
       (w) => w.foreignAffairs?.registered === true && w.foreignAffairs?.connected === true,
       { timeoutMs: 30_000, label: "foreign affairs connected" },
     );
-    expect((world.foreignAffairs.knownCivilizations ?? []).some((c: any) => c.civId === CIV_FAKE)).toBe(
-      true,
-    );
+    expect(
+      (world.foreignAffairs.knownCivilizations ?? []).some((c: any) => c.civId === CIV_FAKE),
+    ).toBe(true);
     expect(Array.isArray(world.foreignAffairs.briefing)).toBe(true);
     const briefing = (world.foreignAffairs.briefing as string[]).join("\n").toLowerCase();
     expect(briefing).toContain("contact");
@@ -408,7 +428,8 @@ test("real-process federation: register, offline/resume, contact+message, exactl
 
   // === 10. World public state: two civs, one edge, unique + forward-ordered events, data omitted ===
   await test.step("world public ledger is singular, ordered, and omits producer data", async () => {
-    const civs = (await getJson<{ items: any[] }>(worldUrl("/world/v1/civilizations?limit=50"))).items;
+    const civs = (await getJson<{ items: any[] }>(worldUrl("/world/v1/civilizations?limit=50")))
+      .items;
     expect(civs.length).toBe(2);
 
     const relationships = (
@@ -478,7 +499,12 @@ test("real-process federation: register, offline/resume, contact+message, exactl
         civId: CIV_FAKE,
         accounts: [
           {
-            actor: { civId: CIV_FAKE, localAgentId: "fake_agent", displayName: "Fake Wire Agent", kind: "agent" },
+            actor: {
+              civId: CIV_FAKE,
+              localAgentId: "fake_agent",
+              displayName: "Fake Wire Agent",
+              kind: "agent",
+            },
           },
           {
             actor: { civId: CIV_FAKE, displayName: FAKE_DISPLAY_NAME, kind: "official" },
@@ -512,8 +538,10 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     expect((await adminPost("/api/admin/federation/social/sync")).body.pendingOutbox).toBe(0);
 
     const post = await pollUntil<any>(
-      async () => (await getJson<{ items: any[] }>(worldUrl("/world/v1/social/feed?limit=50"))).items
-        .find((item) => item.text === action.text),
+      async () =>
+        (await getJson<{ items: any[] }>(worldUrl("/world/v1/social/feed?limit=50"))).items.find(
+          (item) => item.text === action.text,
+        ),
       (candidate) => candidate !== undefined,
       { timeoutMs: 30_000, label: "real civ post in public World Wire feed" },
     );
@@ -521,11 +549,18 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     expect(post.author.accountId).toBe(realAgentAccountId);
 
     const accountPosts = await getJson<{ items: any[] }>(
-      worldUrl(`/world/v1/social/accounts/${encodeURIComponent(realAgentAccountId)}/posts?limit=50`),
+      worldUrl(
+        `/world/v1/social/accounts/${encodeURIComponent(realAgentAccountId)}/posts?limit=50`,
+      ),
     );
     expect(accountPosts.items.some((item) => item.postId === realPostId)).toBe(true);
     const events = await getJson<{ items: any[] }>(worldUrl("/world/v1/events?limit=100"));
-    expect(events.items.some((event) => event.type === "world.social.post.created.v1" && event.data?.post?.postId === realPostId)).toBe(true);
+    expect(
+      events.items.some(
+        (event) =>
+          event.type === "world.social.post.created.v1" && event.data?.post?.postId === realPostId,
+      ),
+    ).toBe(true);
     const sse = await readSseUntil(worldUrl("/world/v1/stream"), {
       windowMs: 2_500,
       matchFrame: (frame) => frame.includes("world.social."),
@@ -543,14 +578,20 @@ test("real-process federation: register, offline/resume, contact+message, exactl
         authorAccountId: fakeAgentAccountId,
         text: "FAKE-WIRE-REPLY: citizen-safe reply for the real President",
         parentPostId: realPostId,
-        authorization: { actingLocalAgentId: "fake_agent", authorityDecision: { mode: "citizen", ref: "fake-agent" } },
+        authorization: {
+          actingLocalAgentId: "fake_agent",
+          authorityDecision: { mode: "citizen", ref: "fake-agent" },
+        },
       },
       "fake-wire-reply-1",
     );
     expect(reply.parentPostId).toBe(realPostId);
 
     const thread = await fake.getSocialThread(realPostId, { limit: 50 });
-    expect(thread.items.map((item: { postId: string }) => item.postId)).toEqual([realPostId, reply.postId]);
+    expect(thread.items.map((item: { postId: string }) => item.postId)).toEqual([
+      realPostId,
+      reply.postId,
+    ]);
     expect(thread.items[1]?.replyDepth).toBe(1);
 
     const social = (await adminPost("/api/admin/federation/social/sync")).body;
@@ -560,8 +601,10 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     expect((await adminPost("/api/admin/start")).status).toBe(200);
     await pollUntil(
       async () => await getJson<any>(civUrl("/api/world")),
-      (snapshot) => snapshot.agents.some((agent: any) =>
-        agent.memorySummaries?.some((memory: string) => memory.includes("FAKE-WIRE-REPLY"))),
+      (snapshot) =>
+        snapshot.agents.some((agent: any) =>
+          agent.memorySummaries?.some((memory: string) => memory.includes("FAKE-WIRE-REPLY")),
+        ),
       { timeoutMs: 30_000, intervalMs: 100, label: "real civ surfaces direct reply once" },
     );
     expect((await adminPost("/api/admin/pause")).status).toBe(200);
@@ -583,7 +626,9 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     await enqueueSocialAction(intent("like", "wire-like-true", true));
     await enqueueSocialAction(intent("like", "wire-like-true-replay", true));
     expect((await adminPost("/api/admin/federation/social/sync")).status).toBe(200);
-    expect((await getJson<any>(worldUrl(`/world/v1/social/posts/${realPostId}`))).likeCount).toBe(1); // self-like is allowed.
+    expect((await getJson<any>(worldUrl(`/world/v1/social/posts/${realPostId}`))).likeCount).toBe(
+      1,
+    ); // self-like is allowed.
     await enqueueSocialAction(intent("like", "wire-like-false", false));
 
     await enqueueSocialAction(intent("follow", "wire-follow-true", true));
@@ -610,33 +655,50 @@ test("real-process federation: register, offline/resume, contact+message, exactl
       {
         authorAccountId: fakeAgentAccountId,
         text: originalText,
-        authorization: { actingLocalAgentId: "fake_agent", authorityDecision: { mode: "citizen", ref: "fake-agent" } },
+        authorization: {
+          actingLocalAgentId: "fake_agent",
+          authorityDecision: { mode: "citizen", ref: "fake-agent" },
+        },
       },
       "fake-wire-tombstone-create",
     );
     fakePostId = created.postId;
-    const firstPage = await getJson<{ items: any[]; nextCursor: string | null }>(worldUrl("/world/v1/social/feed?limit=1"));
+    const firstPage = await getJson<{ items: any[]; nextCursor: string | null }>(
+      worldUrl("/world/v1/social/feed?limit=1"),
+    );
     expect(firstPage.nextCursor).toBeTruthy();
     const late = await fake.createSocialPost(
       {
         authorAccountId: fakeAgentAccountId,
         text: "FAKE-WIRE-LATE-POST: excluded from the existing cursor snapshot",
-        authorization: { actingLocalAgentId: "fake_agent", authorityDecision: { mode: "citizen", ref: "fake-agent" } },
+        authorization: {
+          actingLocalAgentId: "fake_agent",
+          authorityDecision: { mode: "citizen", ref: "fake-agent" },
+        },
       },
       "fake-wire-late-post",
     );
     const continued = await getJson<{ items: any[] }>(
-      worldUrl(`/world/v1/social/feed?limit=50&cursor=${encodeURIComponent(firstPage.nextCursor!)}`),
+      worldUrl(
+        `/world/v1/social/feed?limit=50&cursor=${encodeURIComponent(firstPage.nextCursor!)}`,
+      ),
     );
     expect(continued.items.some((item) => item.postId === late.postId)).toBe(false);
     const mismatch = await fetch(
-      worldUrl(`/world/v1/social/accounts/${encodeURIComponent(realAgentAccountId)}/posts?cursor=${encodeURIComponent(firstPage.nextCursor!)}`),
+      worldUrl(
+        `/world/v1/social/accounts/${encodeURIComponent(realAgentAccountId)}/posts?cursor=${encodeURIComponent(firstPage.nextCursor!)}`,
+      ),
     );
     expect(mismatch.status).toBe(400);
 
     const tombstoned = await fake.tombstoneSocialPost(
       fakePostId,
-      { authorization: { actingLocalAgentId: "fake_agent", authorityDecision: { mode: "citizen", ref: "fake-agent" } } },
+      {
+        authorization: {
+          actingLocalAgentId: "fake_agent",
+          authorityDecision: { mode: "citizen", ref: "fake-agent" },
+        },
+      },
       "fake-wire-tombstone",
     );
     expect(tombstoned.status).toBe("tombstoned");
@@ -647,8 +709,12 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     expect((await fake.getSocialPost(fakePostId)).text).toBeUndefined();
     const thread = await fake.getSocialThread(fakePostId, { limit: 50 });
     expect(JSON.stringify(thread)).not.toContain(originalText);
-    const tombstoneEvent = (await getJson<{ items: any[] }>(worldUrl("/world/v1/events?limit=100"))).items
-      .find((event) => event.type === "world.social.post.tombstoned.v1" && event.data?.postId === fakePostId);
+    const tombstoneEvent = (
+      await getJson<{ items: any[] }>(worldUrl("/world/v1/events?limit=100"))
+    ).items.find(
+      (event) =>
+        event.type === "world.social.post.tombstoned.v1" && event.data?.postId === fakePostId,
+    );
     expect(tombstoneEvent).toBeDefined();
     expect(JSON.stringify(tombstoneEvent)).not.toContain(originalText);
   });
@@ -672,7 +738,9 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     // Relationship edge is rendered for the pair; open its detail and confirm familiarity is shown.
     const edgeLabel = page
       .getByText(
-        new RegExp(`${FAKE_DISPLAY_NAME}\\s+and\\s+${REAL_DISPLAY_NAME}|${REAL_DISPLAY_NAME}\\s+and\\s+${FAKE_DISPLAY_NAME}`),
+        new RegExp(
+          `${FAKE_DISPLAY_NAME}\\s+and\\s+${REAL_DISPLAY_NAME}|${REAL_DISPLAY_NAME}\\s+and\\s+${FAKE_DISPLAY_NAME}`,
+        ),
       )
       .first();
     await expect(edgeLabel).toBeAttached();
@@ -700,25 +768,31 @@ test("real-process federation: register, offline/resume, contact+message, exactl
     // No unexpected browser/network faults occurred while observing public surfaces.
     expect(pageErrors, `page errors: ${pageErrors.join("; ")}`).toHaveLength(0);
     expect(failedRequests, `failed requests: ${failedRequests.join("; ")}`).toHaveLength(0);
-    expect(badPublicResponses, `non-2xx public responses: ${badPublicResponses.join("; ")}`).toHaveLength(
-      0,
-    );
+    expect(
+      badPublicResponses,
+      `non-2xx public responses: ${badPublicResponses.join("; ")}`,
+    ).toHaveLength(0);
     expect(consoleErrors, `console errors: ${consoleErrors.join("; ")}`).toHaveLength(0);
   });
 
   // === 13. Observer World Wire: deep-linked public text only, with no mutation controls ===
   await test.step("observer renders the deep-linked World Wire post as plain text", async () => {
     await page.goto(worldUrl(`/#wire=post/${encodeURIComponent(realPostId)}`));
-    await expect(page.getByRole("article", { name: /Post by/ }).filter({ hasText: "REAL-WIRE-POST" })).toBeVisible({
+    await expect(
+      page.getByRole("article", { name: /Post by/ }).filter({ hasText: "REAL-WIRE-POST" }),
+    ).toBeVisible({
       timeout: 30_000,
     });
-    await expect(page.getByText("REAL-WIRE-POST: plain text from the durable civ outbox")).toBeVisible();
-    await expect(page.getByRole("article", { name: /Post by/ }).filter({ hasText: "REAL-WIRE-POST" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    await expect(
+      page.getByText("REAL-WIRE-POST: plain text from the durable civ outbox"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("article", { name: /Post by/ }).filter({ hasText: "REAL-WIRE-POST" }),
+    ).toHaveAttribute("aria-current", "true");
     const controls = await page.getByRole("button").allTextContents();
-    expect(controls.join(" ").toLowerCase()).not.toMatch(/\b(like|unlike|follow|unfollow|delete|publish)\b/);
+    expect(controls.join(" ").toLowerCase()).not.toMatch(
+      /\b(like|unlike|follow|unfollow|delete|publish)\b/,
+    );
   });
 
   // === 14. Privacy scan: no credential or private-payload sentinel on any public surface ===
@@ -730,9 +804,15 @@ test("real-process federation: register, offline/resume, contact+message, exactl
       fetch(worldUrl(`/world/v1/civilizations/${CIV_REAL}`)).then((r) => r.text()),
       fetch(worldUrl(`/world/v1/civilizations/${CIV_FAKE}`)).then((r) => r.text()),
       fetch(worldUrl("/world/v1/social/feed?limit=100")).then((r) => r.text()),
-      fetch(worldUrl(`/world/v1/social/posts/${encodeURIComponent(realPostId)}`)).then((r) => r.text()),
-      fetch(worldUrl(`/world/v1/social/posts/${encodeURIComponent(fakePostId)}/thread?limit=100`)).then((r) => r.text()),
-      fetch(worldUrl(`/world/v1/social/accounts/${encodeURIComponent(realAgentAccountId)}`)).then((r) => r.text()),
+      fetch(worldUrl(`/world/v1/social/posts/${encodeURIComponent(realPostId)}`)).then((r) =>
+        r.text(),
+      ),
+      fetch(
+        worldUrl(`/world/v1/social/posts/${encodeURIComponent(fakePostId)}/thread?limit=100`),
+      ).then((r) => r.text()),
+      fetch(worldUrl(`/world/v1/social/accounts/${encodeURIComponent(realAgentAccountId)}`)).then(
+        (r) => r.text(),
+      ),
     ]);
     const domText = (await page.locator("body").innerText()) ?? "";
     const diagnostics = [world?.log.tail(80) ?? "", civ?.log.tail(80) ?? ""].join("\n");
@@ -748,7 +828,9 @@ test("real-process federation: register, offline/resume, contact+message, exactl
       for (const needle of forbidden) {
         expect(hay.includes(needle), `sentinel leaked into ${label}`).toBe(false);
       }
-      expect(hay).not.toMatch(/world_hmac|onboardingtoken|authoritydecision|presidentlocalagentid|memorysummaries|model/i);
+      expect(hay).not.toMatch(
+        /world_hmac|onboardingtoken|authoritydecision|presidentlocalagentid|memorysummaries|model/i,
+      );
     }
   });
 });

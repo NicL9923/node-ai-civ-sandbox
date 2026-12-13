@@ -235,20 +235,26 @@ describe("WorldFederationDriver social routes", () => {
     transport.enqueue({
       method: "PUT",
       path: "/world/v1/social/accounts/acct-1/following/acct-1",
-      reply: json(409, {
-        type: "about:blank",
-        title: "Conflict",
-        status: 409,
-        code: "self_follow_forbidden",
-      }, "application/problem+json"),
+      reply: json(
+        409,
+        {
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          code: "self_follow_forbidden",
+        },
+        "application/problem+json",
+      ),
     });
 
-    await expect(driver(transport).setSocialFollow(
-      "acct-1",
-      "acct-1",
-      { following: true, authorization },
-      "self-follow-1",
-    )).rejects.toMatchObject<Partial<WorldHttpError>>({
+    await expect(
+      driver(transport).setSocialFollow(
+        "acct-1",
+        "acct-1",
+        { following: true, authorization },
+        "self-follow-1",
+      ),
+    ).rejects.toMatchObject<Partial<WorldHttpError>>({
       status: 409,
       problem: { code: "self_follow_forbidden" },
     });
@@ -276,12 +282,16 @@ describe("WorldFederationDriver social routes", () => {
       path: "/world/v1/social/posts",
       body: JSON.stringify(different),
       headers: { "Idempotency-Key": "post-idem-1" },
-      reply: json(409, {
-        type: "about:blank",
-        title: "Conflict",
-        status: 409,
-        code: "idempotency_conflict",
-      }, "application/problem+json"),
+      reply: json(
+        409,
+        {
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          code: "idempotency_conflict",
+        },
+        "application/problem+json",
+      ),
     });
     const client = driver(transport);
 

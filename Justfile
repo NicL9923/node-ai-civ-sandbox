@@ -8,11 +8,23 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 default:
     @just --list
 
-# --- Civilization app (Node 22 + TypeScript) ---
+# --- Civilization app (Node 26 + TypeScript) ---
 
 # Install all workspace dependencies from the single root lockfile.
 install:
     npm ci
+
+# Lint JS/TS packages with oxlint.
+lint:
+    npm run lint
+
+# Format JS/TS packages with oxfmt.
+format:
+    npm run format
+
+# Check JS/TS formatting with oxfmt.
+format-check:
+    npm run format:check
 
 # Build the civilization client + server.
 build:

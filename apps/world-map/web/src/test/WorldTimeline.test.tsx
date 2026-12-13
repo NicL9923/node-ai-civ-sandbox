@@ -29,14 +29,24 @@ function makeFeed(overrides: Partial<EventFeed> = {}): EventFeed {
 
 describe("WorldTimeline", () => {
   it("renders the public narrative as text", () => {
-    render(<WorldTimeline feed={makeFeed({ visible: [makeEvent()], totalRetained: 1 })} civs={civs} nowMs={NOW} />);
+    render(
+      <WorldTimeline
+        feed={makeFeed({ visible: [makeEvent()], totalRetained: 1 })}
+        civs={civs}
+        nowMs={NOW}
+      />,
+    );
     expect(screen.getByText("Alpha proposed new trade terms to Beta.")).toBeInTheDocument();
   });
 
   it("does not execute markup in narrative (no innerHTML)", () => {
     const evt = makeEvent({ id: "x", data: { publicNarrative: '<img src=x onerror="alert(1)">' } });
     const { container } = render(
-      <WorldTimeline feed={makeFeed({ visible: [evt], totalRetained: 1 })} civs={civs} nowMs={NOW} />,
+      <WorldTimeline
+        feed={makeFeed({ visible: [evt], totalRetained: 1 })}
+        civs={civs}
+        nowMs={NOW}
+      />,
     );
     // Rendered verbatim as text, with no <img> element injected.
     expect(container.querySelector("img")).toBeNull();
@@ -46,8 +56,18 @@ describe("WorldTimeline", () => {
   it("shows a safe fallback when an event carries no public data", () => {
     // The API sends data:null for civ-ingested events (the generated type omits null — a
     // contract gap flagged in the PR); readData tolerates it at runtime.
-    const evt = makeEvent({ id: "nodata", data: null as never, type: "world.civilization.contact.v1" });
-    render(<WorldTimeline feed={makeFeed({ visible: [evt], totalRetained: 1 })} civs={civs} nowMs={NOW} />);
+    const evt = makeEvent({
+      id: "nodata",
+      data: null as never,
+      type: "world.civilization.contact.v1",
+    });
+    render(
+      <WorldTimeline
+        feed={makeFeed({ visible: [evt], totalRetained: 1 })}
+        civs={civs}
+        nowMs={NOW}
+      />,
+    );
     expect(screen.getByText(/no public detail/i)).toBeInTheDocument();
   });
 
@@ -70,7 +90,9 @@ describe("WorldTimeline", () => {
   });
 
   it("renders loading and error states", () => {
-    const { rerender } = render(<WorldTimeline feed={makeFeed({ status: "loading" })} civs={civs} nowMs={NOW} />);
+    const { rerender } = render(
+      <WorldTimeline feed={makeFeed({ status: "loading" })} civs={civs} nowMs={NOW} />,
+    );
     expect(screen.getByText(/loading the world timeline/i)).toBeInTheDocument();
 
     rerender(

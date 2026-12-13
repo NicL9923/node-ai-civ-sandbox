@@ -14,7 +14,10 @@ function urlOf(input: RequestInfo | URL): string {
   return (input as Request).url;
 }
 function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
 }
 function makeBus() {
   const listeners = new Set<(e: WorldEvent) => void>();
@@ -24,12 +27,17 @@ function makeBus() {
       return () => listeners.delete(l);
     },
     emit: (e: WorldEvent) => {
-      for (const l of [...listeners]) l(e);
+      for (const l of Array.from(listeners)) l(e);
     },
   };
 }
 
-const root = makePost({ postId: "root", conversationRootPostId: "root", replyDepth: 0, worldsequence: "1" });
+const root = makePost({
+  postId: "root",
+  conversationRootPostId: "root",
+  replyDepth: 0,
+  worldsequence: "1",
+});
 const reply = makePost({
   postId: "r1",
   parentPostId: "root",
@@ -46,13 +54,16 @@ describe("useThread", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root, reply], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root, reply], nextCursor: null });
         if (url.includes("/social/posts/root")) return json(root);
         throw new Error(`unexpected ${url}`);
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useThread("root", bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useThread("root", bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current.posts.map((p) => p.postId)).toEqual(["root", "r1"]); // oldest first
     await waitFor(() => expect(result.current.focal?.postId).toBe("root"));
@@ -64,20 +75,29 @@ describe("useThread", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root], nextCursor: null });
         if (url.includes("/social/posts/root")) return json(root);
         throw new Error(`unexpected ${url}`);
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useThread("root", bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useThread("root", bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.posts).toHaveLength(1));
 
     act(() => bus.emit(makeSocialEvent(SOCIAL_EVENT_TYPES.replyCreated, { post: reply })));
     expect(result.current.posts.map((p) => p.postId)).toEqual(["root", "r1"]); // appended at tail
 
     // A reply for a different conversation is ignored.
-    const other = makePost({ postId: "x", conversationRootPostId: "other", parentPostId: "other", replyDepth: 1, worldsequence: "9" });
+    const other = makePost({
+      postId: "x",
+      conversationRootPostId: "other",
+      parentPostId: "other",
+      replyDepth: 1,
+      worldsequence: "9",
+    });
     act(() => bus.emit(makeSocialEvent(SOCIAL_EVENT_TYPES.replyCreated, { post: other })));
     expect(result.current.posts.map((p) => p.postId)).toEqual(["root", "r1"]);
     unmount();
@@ -88,13 +108,16 @@ describe("useThread", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/thread")) return json({ conversationRootPostId: "root", items: [root, reply], nextCursor: null });
+        if (url.includes("/thread"))
+          return json({ conversationRootPostId: "root", items: [root, reply], nextCursor: null });
         if (url.includes("/social/posts/root")) return json(root);
         throw new Error(`unexpected ${url}`);
       }),
     );
     const bus = makeBus();
-    const { result, unmount } = renderHook(() => useThread("root", bus.subscribe, BASE), { wrapper: StrictMode });
+    const { result, unmount } = renderHook(() => useThread("root", bus.subscribe, BASE), {
+      wrapper: StrictMode,
+    });
     await waitFor(() => expect(result.current.posts).toHaveLength(2));
 
     act(() =>

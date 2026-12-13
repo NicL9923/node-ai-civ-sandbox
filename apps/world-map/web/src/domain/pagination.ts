@@ -20,7 +20,10 @@ export interface CursorPage<T> {
   nextCursor?: string | null;
 }
 
-export type PageFetcher<T> = (after: string | undefined, signal: AbortSignal) => Promise<CursorPage<T>>;
+export type PageFetcher<T> = (
+  after: string | undefined,
+  signal: AbortSignal,
+) => Promise<CursorPage<T>>;
 
 export interface CrawlResult<T> {
   items: T[];

@@ -5,7 +5,6 @@ import type {
   ConstitutionVersion,
   Election,
   ForeignAffairsSnapshot,
-  Governance,
   GovernanceParamKey,
   GovernanceParams,
   Law,
@@ -18,7 +17,7 @@ import type {
   SocialPublicSummary,
   Tile,
   Violation,
-  WorldSnapshot
+  WorldSnapshot,
 } from "../shared/types.js";
 import type { AiProvider } from "./aiProvider.js";
 import type { AppConfig } from "./config.js";
@@ -86,7 +85,7 @@ export class SimulationEngine {
     /** Optional World federation port. When absent the engine behaves as a standalone civilization. */
     private readonly federation?: FederationPort,
     /** Optional World Wire (social) port. When absent no social affordances exist and turns are unchanged. */
-    private readonly social?: SocialPort
+    private readonly social?: SocialPort,
   ) {}
 
   async ensureSeeded(): Promise<void> {
@@ -109,12 +108,21 @@ export class SimulationEngine {
       return;
     }
 
-    const seed = createSeedSimulation(this.config.simulationId, this.config.simulation, this.config.governanceDefaults);
+    const seed = createSeedSimulation(
+      this.config.simulationId,
+      this.config.simulation,
+      this.config.governanceDefaults,
+    );
     await this.store.upsertSimulation(seed.simulation);
     await this.store.upsertTiles(seed.tiles);
     await Promise.all(seed.agents.map((agent) => this.store.upsertAgent(agent)));
     await this.store.upsertConstitution(seed.constitution);
-    await this.recordEvent(seed.simulation.id, 0, "simulationSeeded", "The civilization sandbox has been seeded.");
+    await this.recordEvent(
+      seed.simulation.id,
+      0,
+      "simulationSeeded",
+      "The civilization sandbox has been seeded.",
+    );
   }
 
   async start(): Promise<void> {
@@ -153,7 +161,9 @@ export class SimulationEngine {
 
   async reset(): Promise<void> {
     if (this.advancing) {
-      throw new Error("Cannot reset while a turn is advancing. Try again after the current turn completes.");
+      throw new Error(
+        "Cannot reset while a turn is advancing. Try again after the current turn completes.",
+      );
     }
 
     if (this.timer) {
@@ -163,12 +173,21 @@ export class SimulationEngine {
 
     await this.store.deleteSimulationData(this.config.simulationId);
 
-    const seed = createSeedSimulation(this.config.simulationId, this.config.simulation, this.config.governanceDefaults);
+    const seed = createSeedSimulation(
+      this.config.simulationId,
+      this.config.simulation,
+      this.config.governanceDefaults,
+    );
     await this.store.upsertSimulation(seed.simulation);
     await this.store.upsertTiles(seed.tiles);
     await Promise.all(seed.agents.map((agent) => this.store.upsertAgent(agent)));
     await this.store.upsertConstitution(seed.constitution);
-    await this.recordEvent(seed.simulation.id, 0, "simulationSeeded", "The civilization sandbox has been reset and reseeded.");
+    await this.recordEvent(
+      seed.simulation.id,
+      0,
+      "simulationSeeded",
+      "The civilization sandbox has been reset and reseeded.",
+    );
   }
 
   async snapshot(): Promise<WorldSnapshot> {
@@ -179,7 +198,7 @@ export class SimulationEngine {
       this.store.listAgents(simulation.id),
       this.store.listConstitutions(simulation.id),
       this.store.listProposals(simulation.id),
-      this.store.listRecentEvents(simulation.id, 80)
+      this.store.listRecentEvents(simulation.id, 80),
     ]);
 
     const currentConstitution = constitutions[0];
@@ -196,7 +215,7 @@ export class SimulationEngine {
       proposals,
       recentEvents,
       foreignAffairs: this.federation ? await this.federation.getSnapshot() : undefined,
-      social: this.social ? toPublicSocialSummary(await this.social.getSnapshot()) : undefined
+      social: this.social ? toPublicSocialSummary(await this.social.getSnapshot()) : undefined,
     };
   }
 
@@ -231,17 +250,27 @@ export class SimulationEngine {
       resources: simulation.config.startResources,
       corePrinciples: input.corePrinciples ?? ["Learn before judging", "Preserve civic continuity"],
       personalityTraits: input.personalityTraits ?? ["newcomer", "curious"],
-      beliefs: input.beliefs ?? ["I joined an existing society and should understand its history before changing it."],
+      beliefs: input.beliefs ?? [
+        "I joined an existing society and should understand its history before changing it.",
+      ],
       goals: input.goals ?? ["Understand the current constitution", "Build useful relationships"],
-      memorySummaries: input.memorySummaries ?? [`I joined the civilization on turn ${simulation.turn}.`],
+      memorySummaries: input.memorySummaries ?? [
+        `I joined the civilization on turn ${simulation.turn}.`,
+      ],
       voice: input.voice?.trim() || undefined,
       relationships: [],
       createdAt,
-      updatedAt: createdAt
+      updatedAt: createdAt,
     };
 
     await this.store.upsertAgent(agent);
-    await this.recordEvent(simulation.id, simulation.turn, "agentUpdated", `${agent.name} joined the civilization using ${agent.model}.`, agent.id);
+    await this.recordEvent(
+      simulation.id,
+      simulation.turn,
+      "agentUpdated",
+      `${agent.name} joined the civilization using ${agent.model}.`,
+      agent.id,
+    );
     return agent;
   }
 
@@ -256,7 +285,12 @@ export class SimulationEngine {
 
     if (input.name !== undefined) {
       const name = input.name.trim();
-      if (agents.some((candidate) => candidate.id !== agentId && candidate.name.toLowerCase() === name.toLowerCase())) {
+      if (
+        agents.some(
+          (candidate) =>
+            candidate.id !== agentId && candidate.name.toLowerCase() === name.toLowerCase(),
+        )
+      ) {
         throw new Error(`Agent name '${name}' already exists.`);
       }
       agent.name = name;
@@ -284,10 +318,19 @@ export class SimulationEngine {
     agent.updatedAt = nowIso();
 
     await this.store.upsertAgent(agent);
-    await this.recordEvent(simulation.id, simulation.turn, "agentUpdated", `${agent.name} was updated by an administrator.`, agent.id, undefined, undefined, {
-      model: agent.model,
-      active: agent.active
-    });
+    await this.recordEvent(
+      simulation.id,
+      simulation.turn,
+      "agentUpdated",
+      `${agent.name} was updated by an administrator.`,
+      agent.id,
+      undefined,
+      undefined,
+      {
+        model: agent.model,
+        active: agent.active,
+      },
+    );
     return agent;
   }
 
@@ -308,7 +351,7 @@ export class SimulationEngine {
         this.store.listTiles(simulation.id),
         this.store.listConstitutions(simulation.id),
         this.store.listProposals(simulation.id),
-        this.store.listRecentEvents(simulation.id, 20)
+        this.store.listRecentEvents(simulation.id, 20),
       ]);
 
       const currentConstitution = constitutions[0];
@@ -316,7 +359,9 @@ export class SimulationEngine {
         throw new Error("Simulation has no constitution.");
       }
 
-      const activeAgents = agents.filter((agent) => agent.active).sort((a, b) => a.id.localeCompare(b.id));
+      const activeAgents = agents
+        .filter((agent) => agent.active)
+        .sort((a, b) => a.id.localeCompare(b.id));
 
       // Governance housekeeping runs once per turn before agents act: regrow productive
       // tiles and open/resolve elections so the executive office is never inert.
@@ -333,7 +378,7 @@ export class SimulationEngine {
         ? {
             enabled: true,
             ownCivId: foreignSnapshot.civId,
-            knownCivIds: new Set(foreignSnapshot.knownCivilizations.map((civ) => civ.civId))
+            knownCivIds: new Set(foreignSnapshot.knownCivilizations.map((civ) => civ.civId)),
           }
         : undefined;
 
@@ -345,7 +390,7 @@ export class SimulationEngine {
           ? {
               enabled: true,
               syncedAgentLocalIds: new Set(Object.keys(socialSnapshot.agentAccounts)),
-              officialSynced: socialSnapshot.officialAccount !== undefined
+              officialSynced: socialSnapshot.officialAccount !== undefined,
             }
           : undefined;
 
@@ -365,10 +410,20 @@ export class SimulationEngine {
           openProposals,
           recentEvents.map((event) => event.message),
           foreignSnapshot,
-          socialSnapshot
+          socialSnapshot,
         );
 
-        await this.applyAction(simulation, actor, action, activeAgents, tiles, openProposals, currentConstitution, foreignCtx, socialCtx);
+        await this.applyAction(
+          simulation,
+          actor,
+          action,
+          activeAgents,
+          tiles,
+          openProposals,
+          currentConstitution,
+          foreignCtx,
+          socialCtx,
+        );
       }
 
       await this.resolveExpiredProposals(simulation, activeAgents, currentConstitution);
@@ -376,7 +431,12 @@ export class SimulationEngine {
       simulation.turn += 1;
       simulation.updatedAt = nowIso();
       await this.store.upsertSimulation(simulation);
-      await this.recordEvent(simulation.id, simulation.turn, "turnAdvanced", `Turn ${simulation.turn} advanced.`);
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "turnAdvanced",
+        `Turn ${simulation.turn} advanced.`,
+      );
     } finally {
       this.advancing = false;
     }
@@ -391,7 +451,7 @@ export class SimulationEngine {
     openProposals: AmendmentProposal[],
     recentEvents: string[],
     foreignAffairs?: ForeignAffairsSnapshot,
-    social?: SocialSnapshot
+    social?: SocialSnapshot,
   ): Promise<AgentAction> {
     try {
       return await withTimeout(
@@ -404,21 +464,32 @@ export class SimulationEngine {
           openProposals,
           recentEvents,
           turnsSinceConversation:
-            simulation.lastConversationTurn === undefined ? simulation.turn : simulation.turn - simulation.lastConversationTurn,
+            simulation.lastConversationTurn === undefined
+              ? simulation.turn
+              : simulation.turn - simulation.lastConversationTurn,
           foreignAffairs,
-          social
+          social,
         }),
         25_000,
-        `Timed out waiting for ${actor.name} (${actor.model}) to choose an action.`
+        `Timed out waiting for ${actor.name} (${actor.model}) to choose an action.`,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown AI decision failure.";
-      await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} could not decide: ${message}`, actor.id, undefined, undefined, {
-        model: actor.model
-      });
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "actionRejected",
+        `${actor.name} could not decide: ${message}`,
+        actor.id,
+        undefined,
+        undefined,
+        {
+          model: actor.model,
+        },
+      );
       return {
         type: "noop",
-        rationale: `AI decision failed for ${actor.model}; preserving turn progress.`
+        rationale: `AI decision failed for ${actor.model}; preserving turn progress.`,
       };
     }
   }
@@ -440,14 +511,32 @@ export class SimulationEngine {
     openProposals: AmendmentProposal[],
     currentConstitution: ConstitutionVersion,
     foreign?: ForeignValidationContext,
-    social?: SocialValidationContext
+    social?: SocialValidationContext,
   ): Promise<void> {
-    const rejection = validateAction(simulation, actor, action, agents, tiles, openProposals, foreign, social);
+    const rejection = validateAction(
+      simulation,
+      actor,
+      action,
+      agents,
+      tiles,
+      openProposals,
+      foreign,
+      social,
+    );
     if (rejection) {
       trackActionMetric(`rejected:${action.type}`);
-      await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name}: ${rejection}`, actor.id, undefined, undefined, {
-        action
-      });
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "actionRejected",
+        `${actor.name}: ${rejection}`,
+        actor.id,
+        undefined,
+        undefined,
+        {
+          action,
+        },
+      );
       return;
     }
 
@@ -468,9 +557,13 @@ export class SimulationEngine {
       case "move": {
         actor.position = {
           x: actor.position.x + action.dx,
-          y: actor.position.y + action.dy
+          y: actor.position.y + action.dy,
         };
-        await this.touchAgent(simulation, actor, `Moved to (${actor.position.x}, ${actor.position.y}).`);
+        await this.touchAgent(
+          simulation,
+          actor,
+          `Moved to (${actor.position.x}, ${actor.position.y}).`,
+        );
         break;
       }
       case "converse": {
@@ -481,9 +574,15 @@ export class SimulationEngine {
           "conversation",
           `${actor.name} to ${target?.name ?? action.targetAgentId}: ${action.message}`,
           actor.id,
-          action.targetAgentId
+          action.targetAgentId,
         );
-        actor.memorySummaries = capList([...actor.memorySummaries, `I told ${target?.name ?? "another citizen"}: ${action.message}`], 12);
+        actor.memorySummaries = capList(
+          [
+            ...actor.memorySummaries,
+            `I told ${target?.name ?? "another citizen"}: ${action.message}`,
+          ],
+          12,
+        );
         await this.touchAgent(simulation, actor, "Conversation recorded.");
         break;
       }
@@ -509,37 +608,73 @@ export class SimulationEngine {
           openedTurn: simulation.turn,
           closesTurn: simulation.turn + simulation.config.proposalVotingWindowTurns,
           votes: [],
-          createdAt: nowIso()
+          createdAt: nowIso(),
         };
         await this.store.upsertProposal(proposal);
         openProposals.push(proposal);
-        const kindLabel = (action.changeType ?? "add") === "add" ? "proposed" : `proposed to ${action.changeType}${action.targetReference ? ` ${action.targetReference}` : ""} via`;
-        await this.recordEvent(simulation.id, simulation.turn, "proposalOpened", `${actor.name} ${kindLabel}: ${proposal.title}`, actor.id, undefined, proposal.id);
+        const kindLabel =
+          (action.changeType ?? "add") === "add"
+            ? "proposed"
+            : `proposed to ${action.changeType}${action.targetReference ? ` ${action.targetReference}` : ""} via`;
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "proposalOpened",
+          `${actor.name} ${kindLabel}: ${proposal.title}`,
+          actor.id,
+          undefined,
+          proposal.id,
+        );
         break;
       }
       case "vote": {
         const proposal = openProposals.find((candidate) => candidate.id === action.proposalId);
         if (!proposal) {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to vote on a missing proposal.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to vote on a missing proposal.`,
+            actor.id,
+          );
           return;
         }
         proposal.votes.push({
           agentId: actor.id,
           choice: action.choice,
           rationale: action.rationale,
-          turn: simulation.turn
+          turn: simulation.turn,
         });
         await this.store.upsertProposal(proposal);
-        await this.recordEvent(simulation.id, simulation.turn, "voteCast", `${actor.name} voted ${action.choice} on ${proposal.title}.`, actor.id, undefined, proposal.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "voteCast",
+          `${actor.name} voted ${action.choice} on ${proposal.title}.`,
+          actor.id,
+          undefined,
+          proposal.id,
+        );
         break;
       }
       case "changeTile": {
-        const tile = tiles.find((candidate) => candidate.position.x === action.x && candidate.position.y === action.y);
+        const tile = tiles.find(
+          (candidate) => candidate.position.x === action.x && candidate.position.y === action.y,
+        );
         if (!tile) {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to change a missing tile.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to change a missing tile.`,
+            actor.id,
+          );
           return;
         }
-        actor.resources = Math.max(0, actor.resources - simulation.governance.params.changeTileCost);
+        actor.resources = Math.max(
+          0,
+          actor.resources - simulation.governance.params.changeTileCost,
+        );
         tile.terrain = action.terrain;
         tile.label = action.label;
         tile.changedByAgentId = actor.id;
@@ -552,12 +687,22 @@ export class SimulationEngine {
           tile.productivity = 0;
         }
         await this.store.upsertTiles([tile]);
-        await this.recordEvent(simulation.id, simulation.turn, "tileChanged", `${actor.name} changed tile (${action.x}, ${action.y}) to ${action.terrain}.`, actor.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "tileChanged",
+          `${actor.name} changed tile (${action.x}, ${action.y}) to ${action.terrain}.`,
+          actor.id,
+        );
         break;
       }
       case "gather": {
-        const tile = tiles.find((candidate) => candidate.position.x === actor.position.x && candidate.position.y === actor.position.y);
-        const hasYield = tile !== undefined && isProductiveTerrain(tile.terrain) && (tile.productivity ?? 0) > 0;
+        const tile = tiles.find(
+          (candidate) =>
+            candidate.position.x === actor.position.x && candidate.position.y === actor.position.y,
+        );
+        const hasYield =
+          tile !== undefined && isProductiveTerrain(tile.terrain) && (tile.productivity ?? 0) > 0;
         const yieldAmount = hasYield ? simulation.config.gatherYield : simulation.config.gatherBase;
         actor.resources += yieldAmount;
         if (hasYield && tile) {
@@ -565,13 +710,25 @@ export class SimulationEngine {
           await this.store.upsertTiles([tile]);
         }
         const where = tile && isProductiveTerrain(tile.terrain) ? tile.terrain : "the land";
-        await this.recordEvent(simulation.id, simulation.turn, "resourcesGathered", `${actor.name} gathered ${yieldAmount} from ${where} (now ${actor.resources}).`, actor.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "resourcesGathered",
+          `${actor.name} gathered ${yieldAmount} from ${where} (now ${actor.resources}).`,
+          actor.id,
+        );
         break;
       }
       case "transfer": {
         const target = agents.find((agent) => agent.id === action.targetAgentId);
         if (!target) {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to transfer to a missing citizen.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to transfer to a missing citizen.`,
+            actor.id,
+          );
           return;
         }
         const amount = Math.min(action.amount, actor.resources);
@@ -579,28 +736,68 @@ export class SimulationEngine {
         target.resources += amount;
         target.updatedAt = nowIso();
         await this.store.upsertAgent(target);
-        await this.recordEvent(simulation.id, simulation.turn, "resourcesTransferred", `${actor.name} gave ${amount} to ${target.name}.`, actor.id, target.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "resourcesTransferred",
+          `${actor.name} gave ${amount} to ${target.name}.`,
+          actor.id,
+          target.id,
+        );
         break;
       }
       case "runForOffice": {
         const election = simulation.governance.election;
         if (!election || election.status !== "open") {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to run with no election open.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to run with no election open.`,
+            actor.id,
+          );
           return;
         }
-        election.candidates.push({ agentId: actor.id, platform: action.platform, declaredTurn: simulation.turn });
-        await this.recordEvent(simulation.id, simulation.turn, "candidacyDeclared", `${actor.name} is running for President: ${action.platform}`, actor.id);
+        election.candidates.push({
+          agentId: actor.id,
+          platform: action.platform,
+          declaredTurn: simulation.turn,
+        });
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "candidacyDeclared",
+          `${actor.name} is running for President: ${action.platform}`,
+          actor.id,
+        );
         break;
       }
       case "voteForPresident": {
         const election = simulation.governance.election;
         if (!election || election.status !== "open") {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to cast a ballot with no election open.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to cast a ballot with no election open.`,
+            actor.id,
+          );
           return;
         }
         const candidate = agents.find((agent) => agent.id === action.candidateAgentId);
-        election.ballots.push({ voterId: actor.id, candidateId: action.candidateAgentId, turn: simulation.turn });
-        await this.recordEvent(simulation.id, simulation.turn, "ballotCast", `${actor.name} cast a presidential ballot for ${candidate?.name ?? action.candidateAgentId}.`, actor.id, action.candidateAgentId);
+        election.ballots.push({
+          voterId: actor.id,
+          candidateId: action.candidateAgentId,
+          turn: simulation.turn,
+        });
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "ballotCast",
+          `${actor.name} cast a presidential ballot for ${candidate?.name ?? action.candidateAgentId}.`,
+          actor.id,
+          action.candidateAgentId,
+        );
         break;
       }
       case "tax": {
@@ -619,30 +816,63 @@ export class SimulationEngine {
           }
         }
         simulation.governance.treasury += collected;
-        await this.recordEvent(simulation.id, simulation.turn, "taxCollected", `President ${actor.name} taxed ${perAgent}/citizen, collecting ${collected} (treasury ${simulation.governance.treasury}).`, actor.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "taxCollected",
+          `President ${actor.name} taxed ${perAgent}/citizen, collecting ${collected} (treasury ${simulation.governance.treasury}).`,
+          actor.id,
+        );
         break;
       }
       case "spend": {
         const amount = Math.min(action.amount, simulation.governance.treasury);
         if (amount <= 0) {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to spend from an empty treasury.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to spend from an empty treasury.`,
+            actor.id,
+          );
           return;
         }
         if (action.targetAgentId) {
           const target = agents.find((agent) => agent.id === action.targetAgentId);
           if (!target) {
-            await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to fund a missing citizen.`, actor.id);
+            await this.recordEvent(
+              simulation.id,
+              simulation.turn,
+              "actionRejected",
+              `${actor.name} tried to fund a missing citizen.`,
+              actor.id,
+            );
             return;
           }
           simulation.governance.treasury -= amount;
           target.resources += amount;
           target.updatedAt = nowIso();
           await this.store.upsertAgent(target);
-          await this.recordEvent(simulation.id, simulation.turn, "treasurySpent", `President ${actor.name} granted ${amount} from the treasury to ${target.name}.`, actor.id, target.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "treasurySpent",
+            `President ${actor.name} granted ${amount} from the treasury to ${target.name}.`,
+            actor.id,
+            target.id,
+          );
         } else {
-          const tile = tiles.find((candidate) => candidate.position.x === action.x && candidate.position.y === action.y);
+          const tile = tiles.find(
+            (candidate) => candidate.position.x === action.x && candidate.position.y === action.y,
+          );
           if (!tile || !isProductiveTerrain(tile.terrain)) {
-            await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried a public work on a non-productive tile.`, actor.id);
+            await this.recordEvent(
+              simulation.id,
+              simulation.turn,
+              "actionRejected",
+              `${actor.name} tried a public work on a non-productive tile.`,
+              actor.id,
+            );
             return;
           }
           simulation.governance.treasury -= amount;
@@ -650,23 +880,41 @@ export class SimulationEngine {
           tile.maxProductivity = newMax;
           tile.productivity = Math.min(newMax, (tile.productivity ?? 0) + amount);
           await this.store.upsertTiles([tile]);
-          await this.recordEvent(simulation.id, simulation.turn, "treasurySpent", `President ${actor.name} funded public works on (${tile.position.x}, ${tile.position.y}), spending ${amount}.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "treasurySpent",
+            `President ${actor.name} funded public works on (${tile.position.x}, ${tile.position.y}), spending ${amount}.`,
+            actor.id,
+          );
         }
         break;
       }
       case "fine": {
         const target = agents.find((agent) => agent.id === action.targetAgentId);
         if (!target) {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to fine a missing citizen.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to fine a missing citizen.`,
+            actor.id,
+          );
           return;
         }
-        const amount = Math.min(action.amount, simulation.governance.params.fineMax, target.resources);
+        const amount = Math.min(
+          action.amount,
+          simulation.governance.params.fineMax,
+          target.resources,
+        );
         target.resources = Math.max(0, target.resources - amount);
         target.updatedAt = nowIso();
         await this.store.upsertAgent(target);
         simulation.governance.treasury += amount;
         if (action.violationId) {
-          const violation = simulation.governance.violations.find((candidate) => candidate.id === action.violationId);
+          const violation = simulation.governance.violations.find(
+            (candidate) => candidate.id === action.violationId,
+          );
           if (violation && violation.status === "pending") {
             violation.status = "fined";
             violation.resolvedTurn = simulation.turn;
@@ -674,26 +922,54 @@ export class SimulationEngine {
             violation.fineAmount = amount;
           }
         }
-        await this.recordEvent(simulation.id, simulation.turn, "fineIssued", `President ${actor.name} fined ${target.name} ${amount}: ${action.reason}`, actor.id, target.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "fineIssued",
+          `President ${actor.name} fined ${target.name} ${amount}: ${action.reason}`,
+          actor.id,
+          target.id,
+        );
         break;
       }
       case "pardon": {
-        const violation = simulation.governance.violations.find((candidate) => candidate.id === action.violationId);
+        const violation = simulation.governance.violations.find(
+          (candidate) => candidate.id === action.violationId,
+        );
         if (!violation || violation.status !== "pending") {
-          await this.recordEvent(simulation.id, simulation.turn, "actionRejected", `${actor.name} tried to pardon a resolved or missing violation.`, actor.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "actionRejected",
+            `${actor.name} tried to pardon a resolved or missing violation.`,
+            actor.id,
+          );
           return;
         }
         violation.status = "pardoned";
         violation.resolvedTurn = simulation.turn;
         violation.resolvedByAgentId = actor.id;
         const offender = agents.find((agent) => agent.id === violation.agentId);
-        await this.recordEvent(simulation.id, simulation.turn, "pardonIssued", `President ${actor.name} pardoned ${offender?.name ?? violation.agentId} for breaking "${violation.lawTitle}".`, actor.id, violation.agentId);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "pardonIssued",
+          `President ${actor.name} pardoned ${offender?.name ?? violation.agentId} for breaking "${violation.lawTitle}".`,
+          actor.id,
+          violation.agentId,
+        );
         break;
       }
       case "decree": {
         const law = this.buildLaw(action.law, "decree", actor.id, simulation.turn);
         simulation.governance.laws.push(law);
-        await this.recordEvent(simulation.id, simulation.turn, "decreeIssued", `President ${actor.name} decreed "${law.title}": ${law.description}`, actor.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "decreeIssued",
+          `President ${actor.name} decreed "${law.title}": ${law.description}`,
+          actor.id,
+        );
         break;
       }
       case "contactCivilization":
@@ -709,7 +985,13 @@ export class SimulationEngine {
         break;
       }
       case "noop": {
-        await this.recordEvent(simulation.id, simulation.turn, "agentActed", `${actor.name} waited: ${action.rationale}`, actor.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "agentActed",
+          `${actor.name} waited: ${action.rationale}`,
+          actor.id,
+        );
         break;
       }
     }
@@ -721,18 +1003,49 @@ export class SimulationEngine {
     }
 
     if (action.type !== "move" && action.type !== "reflect" && action.type !== "converse") {
-      actor.memorySummaries = capList([...actor.memorySummaries, `Turn ${simulation.turn}: ${action.rationale}`], 12);
-      await this.touchAgent(simulation, actor, `${actor.name} acted under the current constitution v${currentConstitution.version}.`);
+      actor.memorySummaries = capList(
+        [...actor.memorySummaries, `Turn ${simulation.turn}: ${action.rationale}`],
+        12,
+      );
+      await this.touchAgent(
+        simulation,
+        actor,
+        `${actor.name} acted under the current constitution v${currentConstitution.version}.`,
+      );
     }
   }
 
-  private async applySelfRevision(simulation: Simulation, agent: AgentProfile, revision: ProfileRevision): Promise<void> {
+  private async applySelfRevision(
+    simulation: Simulation,
+    agent: AgentProfile,
+    revision: ProfileRevision,
+  ): Promise<void> {
     const changes: string[] = [];
 
-    changes.push(...reviseList(agent.corePrinciples, revision.principlesToAdd, revision.principlesToRetire, 8, "principle"));
-    changes.push(...reviseList(agent.personalityTraits, revision.traitsToAdd, revision.traitsToRetire, 10, "trait"));
-    changes.push(...reviseList(agent.beliefs, revision.beliefsToAdd, revision.beliefsToRetire, 10, "belief"));
-    changes.push(...reviseList(agent.goals, revision.goalsToAdd, revision.goalsToRetire, 8, "goal"));
+    changes.push(
+      ...reviseList(
+        agent.corePrinciples,
+        revision.principlesToAdd,
+        revision.principlesToRetire,
+        8,
+        "principle",
+      ),
+    );
+    changes.push(
+      ...reviseList(
+        agent.personalityTraits,
+        revision.traitsToAdd,
+        revision.traitsToRetire,
+        10,
+        "trait",
+      ),
+    );
+    changes.push(
+      ...reviseList(agent.beliefs, revision.beliefsToAdd, revision.beliefsToRetire, 10, "belief"),
+    );
+    changes.push(
+      ...reviseList(agent.goals, revision.goalsToAdd, revision.goalsToRetire, 8, "goal"),
+    );
 
     if (revision.memoryToAdd) {
       agent.memorySummaries = capList([...agent.memorySummaries, revision.memoryToAdd], 12);
@@ -754,18 +1067,26 @@ export class SimulationEngine {
       undefined,
       undefined,
       {
-        selfRevision: revision
-      }
+        selfRevision: revision,
+      },
     );
   }
 
-  private async resolveExpiredProposals(simulation: Simulation, activeAgents: AgentProfile[], currentConstitution: ConstitutionVersion): Promise<void> {
+  private async resolveExpiredProposals(
+    simulation: Simulation,
+    activeAgents: AgentProfile[],
+    currentConstitution: ConstitutionVersion,
+  ): Promise<void> {
     const proposals = await this.store.listProposals(simulation.id);
-    for (const proposal of proposals.filter((candidate) => candidate.status === "open" && candidate.closesTurn <= simulation.turn)) {
+    for (const proposal of proposals.filter(
+      (candidate) => candidate.status === "open" && candidate.closesTurn <= simulation.turn,
+    )) {
       const votesCast = proposal.votes.filter((vote) => vote.choice !== "abstain").length;
       const yesVotes = proposal.votes.filter((vote) => vote.choice === "yes").length;
-      const quorumMet = proposal.votes.length >= Math.ceil(activeAgents.length * simulation.config.quorumRatio);
-      const supermajorityMet = votesCast > 0 && yesVotes / votesCast >= simulation.config.supermajorityRatio;
+      const quorumMet =
+        proposal.votes.length >= Math.ceil(activeAgents.length * simulation.config.quorumRatio);
+      const supermajorityMet =
+        votesCast > 0 && yesVotes / votesCast >= simulation.config.supermajorityRatio;
 
       if (quorumMet && supermajorityMet) {
         proposal.status = "passed";
@@ -777,28 +1098,66 @@ export class SimulationEngine {
           amendmentProposalId: proposal.id,
           text: `${currentConstitution.text}\n\n${formatAmendmentEntry(currentConstitution.version, proposal)}`,
           createdAtTurn: simulation.turn,
-          createdAt: nowIso()
+          createdAt: nowIso(),
         };
         await this.store.upsertConstitution(nextVersion);
-        await this.recordEvent(simulation.id, simulation.turn, "constitutionAmended", `Amendment passed: ${proposal.title}`, proposal.proposerAgentId, undefined, proposal.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "constitutionAmended",
+          `Amendment passed: ${proposal.title}`,
+          proposal.proposerAgentId,
+          undefined,
+          proposal.id,
+        );
 
         // Constitution with teeth: a passed amendment can alter governable parameters
         // (President term/powers, economic costs) and/or enact a structured law.
         if (proposal.policyChange) {
           const applied = applyPolicyChange(simulation.governance.params, proposal.policyChange);
           if (applied) {
-            await this.recordEvent(simulation.id, simulation.turn, "policyChanged", `Amendment set ${applied.param} to ${applied.value}.`, proposal.proposerAgentId, undefined, proposal.id);
+            await this.recordEvent(
+              simulation.id,
+              simulation.turn,
+              "policyChanged",
+              `Amendment set ${applied.param} to ${applied.value}.`,
+              proposal.proposerAgentId,
+              undefined,
+              proposal.id,
+            );
           }
         }
         if (proposal.enactLaw) {
-          const law = this.buildLaw(proposal.enactLaw, "amendment", proposal.proposerAgentId, simulation.turn, proposal.id);
+          const law = this.buildLaw(
+            proposal.enactLaw,
+            "amendment",
+            proposal.proposerAgentId,
+            simulation.turn,
+            proposal.id,
+          );
           simulation.governance.laws.push(law);
-          await this.recordEvent(simulation.id, simulation.turn, "lawEnacted", `Amendment enacted law "${law.title}": ${law.description}`, proposal.proposerAgentId, undefined, proposal.id);
+          await this.recordEvent(
+            simulation.id,
+            simulation.turn,
+            "lawEnacted",
+            `Amendment enacted law "${law.title}": ${law.description}`,
+            proposal.proposerAgentId,
+            undefined,
+            proposal.id,
+          );
         }
       } else {
         proposal.status = "failed";
         proposal.resolvedAt = nowIso();
-        await this.recordEvent(simulation.id, simulation.turn, "proposalFailed", `Amendment failed: ${proposal.title}`, proposal.proposerAgentId, undefined, proposal.id);
+        await this.recordEvent(
+          simulation.id,
+          simulation.turn,
+          "proposalFailed",
+          `Amendment failed: ${proposal.title}`,
+          proposal.proposerAgentId,
+          undefined,
+          proposal.id,
+        );
       }
 
       await this.store.upsertProposal(proposal);
@@ -819,7 +1178,10 @@ export class SimulationEngine {
   }
 
   private async regenerateTiles(simulation: Simulation, tiles: Tile[]): Promise<void> {
-    if (simulation.config.tileRegenInterval <= 0 || simulation.turn % simulation.config.tileRegenInterval !== 0) {
+    if (
+      simulation.config.tileRegenInterval <= 0 ||
+      simulation.turn % simulation.config.tileRegenInterval !== 0
+    ) {
       return;
     }
     const changed: Tile[] = [];
@@ -839,7 +1201,10 @@ export class SimulationEngine {
     }
   }
 
-  private async manageElections(simulation: Simulation, activeAgents: AgentProfile[]): Promise<void> {
+  private async manageElections(
+    simulation: Simulation,
+    activeAgents: AgentProfile[],
+  ): Promise<void> {
     const governance = simulation.governance;
     const election = governance.election;
 
@@ -851,7 +1216,9 @@ export class SimulationEngine {
     }
 
     const president = governance.president;
-    const termExpired = president !== undefined && simulation.turn - president.termStartedTurn >= governance.params.presidentTermTurns;
+    const termExpired =
+      president !== undefined &&
+      simulation.turn - president.termStartedTurn >= governance.params.presidentTermTurns;
     if (activeAgents.length > 0 && (president === undefined || termExpired)) {
       governance.election = {
         id: newId("election"),
@@ -859,14 +1226,26 @@ export class SimulationEngine {
         closesTurn: simulation.turn + simulation.config.electionWindowTurns,
         candidates: [],
         ballots: [],
-        status: "open"
+        status: "open",
       };
-      const reason = president === undefined ? "The office is vacant." : `${president.agentId}'s term has ended.`;
-      await this.recordEvent(simulation.id, simulation.turn, "electionOpened", `A presidential election has opened. ${reason} Citizens may run for office and cast ballots before turn ${governance.election.closesTurn}.`);
+      const reason =
+        president === undefined
+          ? "The office is vacant."
+          : `${president.agentId}'s term has ended.`;
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "electionOpened",
+        `A presidential election has opened. ${reason} Citizens may run for office and cast ballots before turn ${governance.election.closesTurn}.`,
+      );
     }
   }
 
-  private async resolveElection(simulation: Simulation, activeAgents: AgentProfile[], election: Election): Promise<void> {
+  private async resolveElection(
+    simulation: Simulation,
+    activeAgents: AgentProfile[],
+    election: Election,
+  ): Promise<void> {
     const governance = simulation.governance;
     const activeIds = new Set(activeAgents.map((agent) => agent.id));
 
@@ -878,54 +1257,71 @@ export class SimulationEngine {
       tally.set(ballot.candidateId, (tally.get(ballot.candidateId) ?? 0) + 1);
     }
 
-    const candidateIds = election.candidates.map((candidate) => candidate.agentId).filter((id) => activeIds.has(id));
+    const candidateIds = election.candidates
+      .map((candidate) => candidate.agentId)
+      .filter((id) => activeIds.has(id));
     const incumbentId = governance.president?.agentId;
 
     // Winner selection with caretaker fallbacks so the office is never left inert.
     let winnerId: string | undefined;
     const pool = candidateIds.length > 0 ? candidateIds : [...tally.keys()];
     if (pool.length > 0) {
-      winnerId = pool
-        .slice()
-        .sort((a, b) => {
-          const diff = (tally.get(b) ?? 0) - (tally.get(a) ?? 0);
-          if (diff !== 0) {
-            return diff;
-          }
-          if (a === incumbentId) {
-            return -1;
-          }
-          if (b === incumbentId) {
-            return 1;
-          }
-          return a.localeCompare(b);
-        })[0];
+      winnerId = pool.slice().sort((a, b) => {
+        const diff = (tally.get(b) ?? 0) - (tally.get(a) ?? 0);
+        if (diff !== 0) {
+          return diff;
+        }
+        if (a === incumbentId) {
+          return -1;
+        }
+        if (b === incumbentId) {
+          return 1;
+        }
+        return a.localeCompare(b);
+      })[0];
     }
     if (!winnerId) {
-      winnerId = incumbentId && activeIds.has(incumbentId)
-        ? incumbentId
-        : activeAgents.slice().sort((a, b) => b.resources - a.resources || a.id.localeCompare(b.id))[0]?.id;
+      winnerId =
+        incumbentId && activeIds.has(incumbentId)
+          ? incumbentId
+          : activeAgents
+              .slice()
+              .sort((a, b) => b.resources - a.resources || a.id.localeCompare(b.id))[0]?.id;
     }
 
     election.status = "closed";
     election.winnerAgentId = winnerId;
 
     if (winnerId) {
-      const platform = election.candidates.find((candidate) => candidate.agentId === winnerId)?.platform;
+      const platform = election.candidates.find(
+        (candidate) => candidate.agentId === winnerId,
+      )?.platform;
       governance.president = {
         agentId: winnerId,
         termStartedTurn: simulation.turn,
         termNumber: (governance.president?.termNumber ?? 0) + 1,
-        platform
+        platform,
       };
       const winner = activeAgents.find((agent) => agent.id === winnerId);
       const votes = tally.get(winnerId) ?? 0;
-      await this.recordEvent(simulation.id, simulation.turn, "presidentElected", `${winner?.name ?? winnerId} is President (term ${governance.president.termNumber}, ${votes} ballots).`, winnerId);
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "presidentElected",
+        `${winner?.name ?? winnerId} is President (term ${governance.president.termNumber}, ${votes} ballots).`,
+        winnerId,
+      );
     }
   }
 
-  private async detectViolations(simulation: Simulation, actor: AgentProfile, action: AgentAction): Promise<void> {
-    const prohibitions = simulation.governance.laws.filter((law) => law.active && law.type === "prohibition" && law.forbiddenAction === action.type);
+  private async detectViolations(
+    simulation: Simulation,
+    actor: AgentProfile,
+    action: AgentAction,
+  ): Promise<void> {
+    const prohibitions = simulation.governance.laws.filter(
+      (law) => law.active && law.type === "prohibition" && law.forbiddenAction === action.type,
+    );
     for (const law of prohibitions) {
       const violation: Violation = {
         id: newId("violation"),
@@ -933,15 +1329,30 @@ export class SimulationEngine {
         lawId: law.id,
         lawTitle: law.title,
         turn: simulation.turn,
-        status: "pending"
+        status: "pending",
       };
       simulation.governance.violations.push(violation);
       simulation.governance.violations = capList(simulation.governance.violations, 60);
-      await this.recordEvent(simulation.id, simulation.turn, "violationRecorded", `${actor.name} broke "${law.title}" by choosing ${action.type}.`, actor.id, undefined, undefined, { lawId: law.id });
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "violationRecorded",
+        `${actor.name} broke "${law.title}" by choosing ${action.type}.`,
+        actor.id,
+        undefined,
+        undefined,
+        { lawId: law.id },
+      );
     }
   }
 
-  private buildLaw(spec: LawSpecInput, source: Law["source"], enactedByAgentId: string, turn: number, sourceRef?: string): Law {
+  private buildLaw(
+    spec: LawSpecInput,
+    source: Law["source"],
+    enactedByAgentId: string,
+    turn: number,
+    sourceRef?: string,
+  ): Law {
     return {
       id: newId("law"),
       type: spec.lawType,
@@ -953,7 +1364,7 @@ export class SimulationEngine {
       sourceRef,
       enactedByAgentId,
       createdTurn: turn,
-      active: true
+      active: true,
     };
   }
 
@@ -961,7 +1372,7 @@ export class SimulationEngine {
     simulation: Simulation,
     actor: AgentProfile,
     action: AgentAction,
-    foreign?: ForeignValidationContext
+    foreign?: ForeignValidationContext,
   ): Promise<void> {
     if (action.type !== "contactCivilization" && action.type !== "messageCivilization") {
       return;
@@ -972,7 +1383,7 @@ export class SimulationEngine {
         simulation.turn,
         "foreignInteractionFailed",
         `${actor.name} could not act abroad: the World connector is unavailable.`,
-        actor.id
+        actor.id,
       );
       return;
     }
@@ -983,7 +1394,7 @@ export class SimulationEngine {
     const authorityDecision = {
       mode: "president",
       ref: `term-${simulation.governance.president?.termNumber ?? 0}`,
-      authorizedAt: nowIso()
+      authorizedAt: nowIso(),
     };
 
     if (action.type === "contactCivilization") {
@@ -995,12 +1406,21 @@ export class SimulationEngine {
         target: action.targetCivId,
         authorityDecision,
         publicNarrative,
-        payload: { greeting: action.greeting, purpose: action.purpose }
+        payload: { greeting: action.greeting, purpose: action.purpose },
       });
-      await this.recordEvent(simulation.id, simulation.turn, "foreignContactSent", publicNarrative, actor.id, undefined, undefined, {
-        targetCivId: action.targetCivId,
-        idempotencyKey
-      });
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "foreignContactSent",
+        publicNarrative,
+        actor.id,
+        undefined,
+        undefined,
+        {
+          targetCivId: action.targetCivId,
+          idempotencyKey,
+        },
+      );
     } else {
       const publicNarrative = `President ${actor.name} sent a public message to ${action.targetCivId}.`;
       await this.federation.submitInteraction({
@@ -1010,12 +1430,25 @@ export class SimulationEngine {
         target: action.targetCivId,
         authorityDecision,
         publicNarrative,
-        payload: { body: action.body, subject: action.subject, inReplyTo: action.inReplyTo ?? null }
+        payload: {
+          body: action.body,
+          subject: action.subject,
+          inReplyTo: action.inReplyTo ?? null,
+        },
       });
-      await this.recordEvent(simulation.id, simulation.turn, "foreignMessageSent", publicNarrative, actor.id, undefined, undefined, {
-        targetCivId: action.targetCivId,
-        idempotencyKey
-      });
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "foreignMessageSent",
+        publicNarrative,
+        actor.id,
+        undefined,
+        undefined,
+        {
+          targetCivId: action.targetCivId,
+          idempotencyKey,
+        },
+      );
     }
   }
 
@@ -1028,7 +1461,7 @@ export class SimulationEngine {
   private async submitSocialAction(
     simulation: Simulation,
     actor: AgentProfile,
-    action: AgentAction
+    action: AgentAction,
   ): Promise<void> {
     if (
       action.type !== "postSocial" &&
@@ -1039,12 +1472,25 @@ export class SimulationEngine {
       return;
     }
     if (!this.social) {
-      await this.recordEvent(simulation.id, simulation.turn, "socialActionFailed", `${actor.name} could not use the World Wire: it is unavailable.`, actor.id);
+      await this.recordEvent(
+        simulation.id,
+        simulation.turn,
+        "socialActionFailed",
+        `${actor.name} could not use the World Wire: it is unavailable.`,
+        actor.id,
+      );
       return;
     }
 
     const useOfficialAccount = action.official === true;
-    const op = action.type === "postSocial" ? "post" : action.type === "replySocial" ? "reply" : action.type === "likeSocial" ? "like" : "follow";
+    const op =
+      action.type === "postSocial"
+        ? "post"
+        : action.type === "replySocial"
+          ? "reply"
+          : action.type === "likeSocial"
+            ? "like"
+            : "follow";
     const authorityMode = useOfficialAccount ? "president" : "citizen";
     const authorityRef = useOfficialAccount
       ? `term-${simulation.governance.president?.termNumber ?? 0}`
@@ -1075,9 +1521,9 @@ export class SimulationEngine {
       text: action.type === "postSocial" || action.type === "replySocial" ? action.text : undefined,
       parentPostId: action.type === "replySocial" ? action.parentPostId : undefined,
       targetPostId: action.type === "likeSocial" ? action.postId : undefined,
-      liked: action.type === "likeSocial" ? action.liked ?? true : undefined,
+      liked: action.type === "likeSocial" ? (action.liked ?? true) : undefined,
       targetAccountId: action.type === "followSocial" ? action.targetAccountId : undefined,
-      following: action.type === "followSocial" ? action.following ?? true : undefined
+      following: action.type === "followSocial" ? (action.following ?? true) : undefined,
     });
 
     if (!result.ok) {
@@ -1089,7 +1535,7 @@ export class SimulationEngine {
         actor.id,
         undefined,
         undefined,
-        { reason: result.reason }
+        { reason: result.reason },
       );
       return;
     }
@@ -1103,7 +1549,16 @@ export class SimulationEngine {
             ? "socialLiked"
             : "socialFollowed";
     const narrative = this.socialNarrative(actor.name, action, accountLabel);
-    await this.recordEvent(simulation.id, simulation.turn, eventType, narrative, actor.id, undefined, undefined, { idempotencyKey });
+    await this.recordEvent(
+      simulation.id,
+      simulation.turn,
+      eventType,
+      narrative,
+      actor.id,
+      undefined,
+      undefined,
+      { idempotencyKey },
+    );
   }
 
   private socialNarrative(actorName: string, action: AgentAction, accountLabel: string): string {
@@ -1135,18 +1590,30 @@ export class SimulationEngine {
     if (replies.length === 0) {
       return;
     }
-    const memories = replies.map((reply) => `On the World Wire, ${reply.fromName} replied to you: "${reply.text}"`);
+    const memories = replies.map(
+      (reply) => `On the World Wire, ${reply.fromName} replied to you: "${reply.text}"`,
+    );
     actor.memorySummaries = capList([...actor.memorySummaries, ...memories], 12);
     actor.updatedAt = nowIso();
     await this.store.upsertAgent(actor);
   }
 
-  private async touchAgent(simulation: Simulation, agent: AgentProfile, message: string): Promise<void> {
+  private async touchAgent(
+    simulation: Simulation,
+    agent: AgentProfile,
+    message: string,
+  ): Promise<void> {
     agent.lastActedTurn = simulation.turn;
     agent.updatedAt = nowIso();
     agent.memorySummaries = capList(agent.memorySummaries, 12);
     await this.store.upsertAgent(agent);
-    await this.recordEvent(simulation.id, simulation.turn, "agentUpdated", `${agent.name}: ${message}`, agent.id);
+    await this.recordEvent(
+      simulation.id,
+      simulation.turn,
+      "agentUpdated",
+      `${agent.name}: ${message}`,
+      agent.id,
+    );
   }
 
   private async recordEvent(
@@ -1157,7 +1624,7 @@ export class SimulationEngine {
     agentId?: string,
     targetAgentId?: string,
     proposalId?: string,
-    payload?: Record<string, unknown>
+    payload?: Record<string, unknown>,
   ): Promise<void> {
     const event: SimulationEvent = {
       id: newId("event"),
@@ -1169,7 +1636,7 @@ export class SimulationEngine {
       targetAgentId,
       proposalId,
       payload,
-      createdAt: nowIso()
+      createdAt: nowIso(),
     };
     await this.store.appendEvent(event);
     this.eventBus.publish(event);
@@ -1203,7 +1670,8 @@ function textDigest(text: string): string {
 
 /** Project the internal social snapshot into the citizen-safe observer summary (no authority/credentials). */
 function toPublicSocialSummary(snapshot: SocialSnapshot): SocialPublicSummary {
-  const accountCount = Object.keys(snapshot.agentAccounts).length + (snapshot.officialAccount ? 1 : 0);
+  const accountCount =
+    Object.keys(snapshot.agentAccounts).length + (snapshot.officialAccount ? 1 : 0);
   return {
     enabled: snapshot.enabled,
     connected: snapshot.connected,
@@ -1216,11 +1684,11 @@ function toPublicSocialSummary(snapshot: SocialSnapshot): SocialPublicSummary {
       text: post.text,
       parentPostId: post.parentPostId,
       replyCount: post.replyCount,
-      likeCount: post.likeCount
+      likeCount: post.likeCount,
     })),
     briefing: snapshot.briefing,
     pendingOutbox: snapshot.pendingOutbox,
-    failedOutbox: snapshot.failedOutbox
+    failedOutbox: snapshot.failedOutbox,
   };
 }
 
@@ -1259,7 +1727,7 @@ export function validateAction(
   tiles: Tile[],
   openProposals: AmendmentProposal[],
   foreign?: ForeignValidationContext,
-  social?: SocialValidationContext
+  social?: SocialValidationContext,
 ): string | undefined {
   switch (action.type) {
     case "move": {
@@ -1376,7 +1844,12 @@ export function validateAction(
       return undefined;
     }
     case "spend": {
-      const gate = requirePresidentPower(simulation, actor, "presidentCanSpend", "spend from the treasury");
+      const gate = requirePresidentPower(
+        simulation,
+        actor,
+        "presidentCanSpend",
+        "spend from the treasury",
+      );
       if (gate) {
         return gate;
       }
@@ -1403,7 +1876,11 @@ export function validateAction(
       if (gate) {
         return gate;
       }
-      if (!simulation.governance.violations.some((violation) => violation.id === action.violationId && violation.status === "pending")) {
+      if (
+        !simulation.governance.violations.some(
+          (violation) => violation.id === action.violationId && violation.status === "pending",
+        )
+      ) {
         return "no pending violation with that id";
       }
       return undefined;
@@ -1453,7 +1930,10 @@ export function validateAction(
       } else if (!social.syncedAgentLocalIds.has(actor.id)) {
         return "your World Wire account is not synced yet";
       }
-      if ((action.type === "postSocial" || action.type === "replySocial") && [...action.text].length > 280) {
+      if (
+        (action.type === "postSocial" || action.type === "replySocial") &&
+        [...action.text].length > 280
+      ) {
         return "a World Wire post must be at most 280 characters";
       }
       if (action.type === "replySocial" && action.parentPostId.trim().length === 0) {
@@ -1470,8 +1950,13 @@ export function validateAction(
 function requirePresidentPower(
   simulation: Simulation,
   actor: AgentProfile,
-  power: "presidentCanTax" | "presidentCanSpend" | "presidentCanFine" | "presidentCanPardon" | "presidentCanDecree",
-  label: string
+  power:
+    | "presidentCanTax"
+    | "presidentCanSpend"
+    | "presidentCanFine"
+    | "presidentCanPardon"
+    | "presidentCanDecree",
+  label: string,
 ): string | undefined {
   if (simulation.governance.president?.agentId !== actor.id) {
     return `only the President may ${label}`;
@@ -1487,7 +1972,7 @@ const NUMERIC_PARAM_BOUNDS: Partial<Record<GovernanceParamKey, { min: number; ma
   taxCapPerAction: { min: 0, max: 30 },
   fineMax: { min: 0, max: 50 },
   proposalCost: { min: 0, max: 20 },
-  changeTileCost: { min: 0, max: 20 }
+  changeTileCost: { min: 0, max: 20 },
 };
 
 const BOOLEAN_PARAMS = new Set<GovernanceParamKey>([
@@ -1495,10 +1980,13 @@ const BOOLEAN_PARAMS = new Set<GovernanceParamKey>([
   "presidentCanSpend",
   "presidentCanFine",
   "presidentCanPardon",
-  "presidentCanDecree"
+  "presidentCanDecree",
 ]);
 
-function applyPolicyChange(params: GovernanceParams, change: PolicyChange): { param: GovernanceParamKey; value: number | boolean } | undefined {
+function applyPolicyChange(
+  params: GovernanceParams,
+  change: PolicyChange,
+): { param: GovernanceParamKey; value: number | boolean } | undefined {
   const { param, value } = change;
   const target = params as Record<GovernanceParamKey, number | boolean>;
 
@@ -1533,11 +2021,19 @@ function capList<T>(items: T[], limit: number): T[] {
   return items.slice(Math.max(0, items.length - limit));
 }
 
-function reviseList(target: string[], additions: string[] | undefined, retirements: string[] | undefined, limit: number, label: string): string[] {
+function reviseList(
+  target: string[],
+  additions: string[] | undefined,
+  retirements: string[] | undefined,
+  limit: number,
+  label: string,
+): string[] {
   const changes: string[] = [];
 
   for (const retired of retirements ?? []) {
-    const index = target.findIndex((item) => item.localeCompare(retired, undefined, { sensitivity: "accent" }) === 0);
+    const index = target.findIndex(
+      (item) => item.localeCompare(retired, undefined, { sensitivity: "accent" }) === 0,
+    );
     if (index >= 0) {
       target.splice(index, 1);
       changes.push(`retired ${label} "${retired}"`);
@@ -1546,7 +2042,13 @@ function reviseList(target: string[], additions: string[] | undefined, retiremen
 
   for (const addition of additions ?? []) {
     const normalizedAddition = addition.trim();
-    if (!normalizedAddition || target.some((item) => item.localeCompare(normalizedAddition, undefined, { sensitivity: "accent" }) === 0)) {
+    if (
+      !normalizedAddition ||
+      target.some(
+        (item) =>
+          item.localeCompare(normalizedAddition, undefined, { sensitivity: "accent" }) === 0,
+      )
+    ) {
       continue;
     }
 
@@ -1600,7 +2102,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
       (error: unknown) => {
         clearTimeout(timeout);
         reject(error);
-      }
+      },
     );
   });
 }

@@ -26,12 +26,27 @@ const socialService =
   config.federation && config.federation.social.enabled
     ? new SocialService(store, config.federation, config.simulationId)
     : undefined;
-const federationConnector = config.federation && federationService
-  ? new FederationConnector(federationService, config.federation, undefined, socialService)
-  : undefined;
+const federationConnector =
+  config.federation && federationService
+    ? new FederationConnector(federationService, config.federation, undefined, socialService)
+    : undefined;
 
-const engine = new SimulationEngine(config, store, aiProvider, eventBus, federationService, socialService);
-const app = createApp(config, engine, eventBus, federationService, federationConnector, socialService);
+const engine = new SimulationEngine(
+  config,
+  store,
+  aiProvider,
+  eventBus,
+  federationService,
+  socialService,
+);
+const app = createApp(
+  config,
+  engine,
+  eventBus,
+  federationService,
+  federationConnector,
+  socialService,
+);
 
 await engine.ensureSeeded();
 if (config.autoStart) {

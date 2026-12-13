@@ -22,7 +22,7 @@ function federationConfig(overrides: Partial<FederationConfig> = {}): Federation
     pollIntervalMs: 10_000,
     outboxIntervalMs: 5_000,
     social: defaultSocialConfig({ enabled: false }),
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -35,11 +35,14 @@ function seedSimulation(): Simulation {
     createdAt: now,
     updatedAt: now,
     governance: { treasury: 0, params: {} as never, laws: [], violations: [] },
-    config: {} as never
+    config: {} as never,
   };
 }
 
-async function newService(config: FederationConfig = federationConfig(), seedState?: FederationStateDoc) {
+async function newService(
+  config: FederationConfig = federationConfig(),
+  seedState?: FederationStateDoc,
+) {
   const store = new MemorySimulationStore();
   await store.upsertSimulation(seedSimulation());
   if (seedState) {
@@ -61,7 +64,7 @@ function persistedState(overrides: Partial<FederationStateDoc>): FederationState
     knownCivs: [],
     recentWorldNotes: [],
     updatedAt: new Date(0).toISOString(),
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -90,7 +93,7 @@ describe("inbound dedupe with unsafe source-derived keys", () => {
       source,
       datacontenttype: "application/json",
       commandid: "cmd-x",
-      data: { interactionId: "int1", fromCiv: "civ_b", fromDisplayName: "Civ B", greeting: "Hi" }
+      data: { interactionId: "int1", fromCiv: "civ_b", fromDisplayName: "Civ B", greeting: "Hi" },
     } as Command;
   }
 
@@ -112,7 +115,9 @@ describe("inbound dedupe with unsafe source-derived keys", () => {
     expect(inbox?.dedupeKey).toBe(rawKey);
 
     // Exactly one citizen-visible event with a safe deterministic id.
-    const events = (await store.listRecentEvents(SIM_ID, 50)).filter((e) => e.type === "foreignContactReceived");
+    const events = (await store.listRecentEvents(SIM_ID, 50)).filter(
+      (e) => e.type === "foreignContactReceived",
+    );
     expect(events).toHaveLength(1);
     expect(events[0]?.id).toBe(safeFederationId("event_fed", rawKey));
   });
@@ -121,7 +126,10 @@ describe("inbound dedupe with unsafe source-derived keys", () => {
 describe("FederationService identity reconciliation", () => {
   it("registration mode: uses the persisted assigned identity", async () => {
     const config = federationConfig({ civId: undefined, keyId: undefined, onboardingToken: "tok" });
-    const { service } = await newService(config, persistedState({ civId: "civ_assigned", keyId: "key_assigned" }));
+    const { service } = await newService(
+      config,
+      persistedState({ civId: "civ_assigned", keyId: "key_assigned" }),
+    );
     const state = await service.ensureState();
     expect(state.civId).toBe("civ_assigned");
     expect(state.keyId).toBe("key_assigned");
@@ -138,7 +146,10 @@ describe("FederationService identity reconciliation", () => {
 
   it("explicit mode, same civId, rotated keyId: adopts the new keyId and preserves cursor", async () => {
     const config = federationConfig({ civId: "civ_a", keyId: "key_v2" });
-    const { service } = await newService(config, persistedState({ civId: "civ_a", keyId: "key_v1", commandCursor: "cursor-42" }));
+    const { service } = await newService(
+      config,
+      persistedState({ civId: "civ_a", keyId: "key_v1", commandCursor: "cursor-42" }),
+    );
     const state = await service.ensureState();
     expect(state.keyId).toBe("key_v2");
     expect(state.civId).toBe("civ_a");
@@ -146,8 +157,15 @@ describe("FederationService identity reconciliation", () => {
   });
 
   it("explicit mode, differing civId: FAILS CLOSED without leaking the secret", async () => {
-    const config = federationConfig({ civId: "civ_new", keyId: "key_a", hmacSecret: "super-secret" });
-    const { service } = await newService(config, persistedState({ civId: "civ_old", keyId: "key_a" }));
+    const config = federationConfig({
+      civId: "civ_new",
+      keyId: "key_a",
+      hmacSecret: "super-secret",
+    });
+    const { service } = await newService(
+      config,
+      persistedState({ civId: "civ_old", keyId: "key_a" }),
+    );
     await expect(service.ensureState()).rejects.toThrow(/identity mismatch/i);
     try {
       await service.ensureState();
@@ -159,7 +177,15 @@ describe("FederationService identity reconciliation", () => {
 
   it("explicit mode adopts identity when persisted had none yet, preserving cursor/outbox", async () => {
     const config = federationConfig({ civId: "civ_a", keyId: "key_a" });
-    const { service } = await newService(config, persistedState({ civId: undefined, keyId: undefined, registered: false, commandCursor: "cursor-42" }));
+    const { service } = await newService(
+      config,
+      persistedState({
+        civId: undefined,
+        keyId: undefined,
+        registered: false,
+        commandCursor: "cursor-42",
+      }),
+    );
     const state = await service.ensureState();
     expect(state.civId).toBe("civ_a");
     expect(state.keyId).toBe("key_a");

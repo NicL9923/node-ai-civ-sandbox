@@ -18,26 +18,26 @@
 // Exit code 0 = all checks pass; 1 = a check failed.
 // =====================================================================================================
 
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { dirname, resolve, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { dirname, resolve, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(scriptDir, '..');
+const repoRoot = resolve(scriptDir, "..");
 
-const WORLD_INFRA_DIR = resolve(repoRoot, 'infra/world');
-const SCRIPTS_DIR = resolve(repoRoot, 'scripts');
-const CONTAINERS_JSON = resolve(WORLD_INFRA_DIR, 'containers.json');
-const BICEPPARAM = resolve(WORLD_INFRA_DIR, 'main.bicepparam');
-const MAIN_BICEP = resolve(WORLD_INFRA_DIR, 'main.bicep');
-const DEPLOY_SCRIPT = resolve(SCRIPTS_DIR, 'deploy-world-app.ps1');
-const PACKAGE_SCRIPT = resolve(SCRIPTS_DIR, 'package-world-app.ps1');
+const WORLD_INFRA_DIR = resolve(repoRoot, "infra/world");
+const SCRIPTS_DIR = resolve(repoRoot, "scripts");
+const CONTAINERS_JSON = resolve(WORLD_INFRA_DIR, "containers.json");
+const BICEPPARAM = resolve(WORLD_INFRA_DIR, "main.bicepparam");
+const MAIN_BICEP = resolve(WORLD_INFRA_DIR, "main.bicep");
+const DEPLOY_SCRIPT = resolve(SCRIPTS_DIR, "deploy-world-app.ps1");
+const PACKAGE_SCRIPT = resolve(SCRIPTS_DIR, "package-world-app.ps1");
 const COSMOS_CONTAINERS_CS = resolve(
   repoRoot,
-  'apps/world-map/src/WorldMap.Infrastructure/Cosmos/CosmosContainers.cs',
+  "apps/world-map/src/WorldMap.Infrastructure/Cosmos/CosmosContainers.cs",
 );
-const RUNBOOK = resolve(repoRoot, 'docs/world-deployment-runbook.md');
-const WORLD_README = resolve(repoRoot, 'apps/world-map/README.md');
+const RUNBOOK = resolve(repoRoot, "docs/world-deployment-runbook.md");
+const WORLD_README = resolve(repoRoot, "apps/world-map/README.md");
 
 // Scan EVERY hand-authored file in infra/world so a secret in a new bicep/param/json file is covered.
 const INFRA_FILES = readdirSync(WORLD_INFRA_DIR)
@@ -47,11 +47,11 @@ const INFRA_FILES = readdirSync(WORLD_INFRA_DIR)
 // Deployment tooling that handles secrets/tokens operationally: the Justfile, the runbook, and any
 // World/onboarding/secret helper script (dynamically discovered, so a new helper is auto-covered).
 const OPS_FILES = [
-  resolve(repoRoot, 'Justfile'),
-  resolve(repoRoot, 'docs/world-deployment-runbook.md'),
+  resolve(repoRoot, "Justfile"),
+  resolve(repoRoot, "docs/world-deployment-runbook.md"),
   ...(existsSync(SCRIPTS_DIR)
     ? readdirSync(SCRIPTS_DIR)
-        .filter((f) => f.endsWith('.ps1') && /world|onboarding|secret|secure/i.test(f))
+        .filter((f) => f.endsWith(".ps1") && /world|onboarding|secret|secure/i.test(f))
         .map((f) => resolve(SCRIPTS_DIR, f))
     : []),
 ].filter(existsSync);
@@ -60,26 +60,32 @@ const OPS_FILES = [
 
 // Raw secret VALUES that must never be committed. Key Vault references and secret NAMES/REFS are OK.
 export const RAW_VALUE_DENYLIST = [
-  { name: 'account key', re: /AccountKey\s*=\s*[A-Za-z0-9+/=]{10,}/ },
-  { name: 'shared access key', re: /SharedAccessKey\s*=\s*\S+/i },
-  { name: 'SAS token', re: /(sig|SharedAccessSignature)\s*=\s*[A-Za-z0-9%+/=]{20,}/ },
-  { name: 'PEM private key', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
-  { name: 'cosmos/storage connection string', re: /AccountEndpoint\s*=.*AccountKey\s*=/i },
-  { name: 'inline password', re: /\bpassword\s*[:=]\s*['"][^'"\s]{6,}['"]/i },
+  { name: "account key", re: /AccountKey\s*=\s*[A-Za-z0-9+/=]{10,}/ },
+  { name: "shared access key", re: /SharedAccessKey\s*=\s*\S+/i },
+  { name: "SAS token", re: /(sig|SharedAccessSignature)\s*=\s*[A-Za-z0-9%+/=]{20,}/ },
+  { name: "PEM private key", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
+  { name: "cosmos/storage connection string", re: /AccountEndpoint\s*=.*AccountKey\s*=/i },
+  { name: "inline password", re: /\bpassword\s*[:=]\s*['"][^'"\s]{6,}['"]/i },
   // Raw onboarding token: only tokenHash is config. `\btoken\s*[:=]` matches `token:`/`Token =` but
   // NOT `tokenHash:` nor `..._TOKEN=` (preceded by a word char, so no `\b`).
-  { name: 'raw onboarding token', re: /\btoken\s*[:=]\s*['"][^'"]+['"]/i },
+  { name: "raw onboarding token", re: /\btoken\s*[:=]\s*['"][^'"]+['"]/i },
 ];
 
 // Unsafe secret HANDLING in deployment tooling.
 export const SECRET_HANDLING_DENYLIST = [
-  { name: 'non-CSPRNG Get-Random for secret material', re: /\bGet-Random\b/ },
-  { name: "'keyvault secret set' passing --value (use --file)", re: /keyvault\s+secret\s+set\b[^\n]*--value\b/i },
+  { name: "non-CSPRNG Get-Random for secret material", re: /\bGet-Random\b/ },
   {
-    name: 'prints a raw secret/token variable',
+    name: "'keyvault secret set' passing --value (use --file)",
+    re: /keyvault\s+secret\s+set\b[^\n]*--value\b/i,
+  },
+  {
+    name: "prints a raw secret/token variable",
     re: /(Write-Host|Write-Output|Write-Information|Write-Verbose|Write-Debug|echo)\b[^\n]*\$(token|hmac|hmacSecret|secret|onboardingToken)\b/i,
   },
-  { name: 'bare secret variable emitted to output', re: /^\s*\$(token|hmac|hmacSecret|secret|onboardingToken)\b\s*;?\s*$/i },
+  {
+    name: "bare secret variable emitted to output",
+    re: /^\s*\$(token|hmac|hmacSecret|secret|onboardingToken)\b\s*;?\s*$/i,
+  },
 ];
 
 /** Build the `const string Name = "value";` map from CosmosContainers.cs text. */
@@ -135,11 +141,11 @@ export function findHardcodedContainerCounts(runbookText) {
 export function hasImmutableUniqueKeyWarning(runbookText) {
   const lower = runbookText.toLowerCase();
   const clauses = [
-    lower.includes('/payload/worldsequence'), // the exact unique-key path
-    lower.includes('worldevents'), // the container it protects
-    lower.includes('immutable'), // policies cannot change after creation
+    lower.includes("/payload/worldsequence"), // the exact unique-key path
+    lower.includes("worldevents"), // the container it protects
+    lower.includes("immutable"), // policies cannot change after creation
     /fails?[\s-]?closed/.test(lower), // readiness fails closed
-    lower.includes('never delete'), // the protective clause (do not delete a live ledger)
+    lower.includes("never delete"), // the protective clause (do not delete a live ledger)
     /greenfield|undeployed|not been deployed/.test(lower), // greenfield / not-yet-deployed context
   ];
   return clauses.every(Boolean);
@@ -165,7 +171,7 @@ export function scanContent(content, denyList) {
  * `managed` call and zero `worldOnly` calls.
  */
 export function categorizeOnboardingInvocations(content) {
-  const joined = content.replace(/`[ \t]*\r?\n[ \t]*/g, ' ');
+  const joined = content.replace(/`[ \t]*\r?\n[ \t]*/g, " ");
   let managed = 0;
   let external = 0;
   let worldOnly = 0;
@@ -180,7 +186,7 @@ export function categorizeOnboardingInvocations(content) {
 }
 
 // ---- Runtime state --------------------------------------------------------------------------------
-const rel = (p) => relative(repoRoot, p).replace(/\\/g, '/');
+const rel = (p) => relative(repoRoot, p).replace(/\\/g, "/");
 const errors = [];
 
 function sortedSet(values) {
@@ -196,17 +202,17 @@ function eqSet(a, b) {
 // (1) Container parity
 // --------------------------------------------------------------------------------------------------
 function checkContainerParity() {
-  const spec = JSON.parse(readFileSync(CONTAINERS_JSON, 'utf8'));
-  const cs = readFileSync(COSMOS_CONTAINERS_CS, 'utf8');
+  const spec = JSON.parse(readFileSync(CONTAINERS_JSON, "utf8"));
+  const cs = readFileSync(COSMOS_CONTAINERS_CS, "utf8");
 
   const constMap = new Map();
   for (const m of cs.matchAll(/public\s+const\s+string\s+(\w+)\s*=\s*"([^"]+)"\s*;/g)) {
     constMap.set(m[1], m[2]);
   }
 
-  const partitionKeyPath = constMap.get('PartitionKeyPath');
+  const partitionKeyPath = constMap.get("PartitionKeyPath");
   if (!partitionKeyPath) {
-    errors.push('parity: could not find PartitionKeyPath const in CosmosContainers.cs');
+    errors.push("parity: could not find PartitionKeyPath const in CosmosContainers.cs");
   } else if (partitionKeyPath !== spec.partitionKeyPath) {
     errors.push(
       `parity: partitionKeyPath mismatch — containers.json '${spec.partitionKeyPath}' vs C# '${partitionKeyPath}'`,
@@ -214,7 +220,7 @@ function checkContainerParity() {
   }
 
   const listIdentifiers = (label) => {
-    const re = new RegExp(`${label}\\s*=\\s*\\[([\\s\\S]*?)\\]`, 'm');
+    const re = new RegExp(`${label}\\s*=\\s*\\[([\\s\\S]*?)\\]`, "m");
     const block = cs.match(re);
     if (!block) {
       errors.push(`parity: could not find ${label} list in CosmosContainers.cs`);
@@ -232,31 +238,31 @@ function checkContainerParity() {
     return resolved;
   };
 
-  const csAll = listIdentifiers('All');
-  const csTtl = listIdentifiers('TtlContainers');
+  const csAll = listIdentifiers("All");
+  const csTtl = listIdentifiers("TtlContainers");
   const jsonAll = spec.containers.map((c) => c.name);
   const jsonTtl = spec.containers.filter((c) => c.ttl === true).map((c) => c.name);
 
   if (jsonAll.length !== new Set(jsonAll).size) {
-    errors.push('parity: containers.json has duplicate container names');
+    errors.push("parity: containers.json has duplicate container names");
   }
   if (csAll && !eqSet(csAll, jsonAll)) {
     errors.push(
-      `parity: container set mismatch\n  C#:   ${sortedSet(csAll).join(', ')}\n  JSON: ${sortedSet(jsonAll).join(', ')}`,
+      `parity: container set mismatch\n  C#:   ${sortedSet(csAll).join(", ")}\n  JSON: ${sortedSet(jsonAll).join(", ")}`,
     );
   }
   if (csTtl && !eqSet(csTtl, jsonTtl)) {
     errors.push(
-      `parity: TTL container set mismatch\n  C#:   ${sortedSet(csTtl).join(', ')}\n  JSON: ${sortedSet(jsonTtl).join(', ')}`,
+      `parity: TTL container set mismatch\n  C#:   ${sortedSet(csTtl).join(", ")}\n  JSON: ${sortedSet(jsonTtl).join(", ")}`,
     );
   }
   if (csAll && eqSet(csAll, jsonAll) && csTtl && eqSet(csTtl, jsonTtl)) {
     console.log(
-      `parity: OK — ${jsonAll.length} containers, PK '${spec.partitionKeyPath}', TTL on [${sortedSet(jsonTtl).join(', ')}]`,
+      `parity: OK — ${jsonAll.length} containers, PK '${spec.partitionKeyPath}', TTL on [${sortedSet(jsonTtl).join(", ")}]`,
     );
   }
 
-  checkUniqueKeyParity(spec, cs, constMap);
+  checkUniqueKeyParity(spec, cs);
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -264,11 +270,11 @@ function checkContainerParity() {
 // and worldEvents MUST carry exactly `/payload/worldsequence` (the structural duplicate-sequence
 // backstop). main.bicep MUST emit a uniqueKeyPolicy from the declared paths.
 // --------------------------------------------------------------------------------------------------
-function checkUniqueKeyParity(spec, cs, constMap) {
+function checkUniqueKeyParity(spec, cs) {
   const jsonUnique = parseJsonUniqueKeys(spec);
   const csUnique = parseCsUniqueKeys(cs);
   if (csUnique.size === 0) {
-    errors.push('unique-key: could not find UniqueKeyPaths dictionary in CosmosContainers.cs');
+    errors.push("unique-key: could not find UniqueKeyPaths dictionary in CosmosContainers.cs");
   }
 
   // Every declared container must match on both sides.
@@ -278,27 +284,35 @@ function checkUniqueKeyParity(spec, cs, constMap) {
     const c = csUnique.get(name);
     if (!j || !c || !eqSet(j, c)) {
       errors.push(
-        `unique-key: unique-key path mismatch for '${name}'\n  C#:   ${(c ?? []).join(', ') || '(none)'}\n  JSON: ${(j ?? []).join(', ') || '(none)'}`,
+        `unique-key: unique-key path mismatch for '${name}'\n  C#:   ${(c ?? []).join(", ") || "(none)"}\n  JSON: ${(j ?? []).join(", ") || "(none)"}`,
       );
     }
   }
 
   // Hard requirement: worldEvents carries exactly `/payload/worldsequence`.
-  const weJson = jsonUnique.get('worldEvents') ?? [];
-  if (!eqSet(weJson, ['/payload/worldsequence'])) {
+  const weJson = jsonUnique.get("worldEvents") ?? [];
+  if (!eqSet(weJson, ["/payload/worldsequence"])) {
     errors.push(
-      `unique-key: worldEvents must declare exactly ['/payload/worldsequence'] in containers.json (found [${weJson.join(', ')}])`,
+      `unique-key: worldEvents must declare exactly ['/payload/worldsequence'] in containers.json (found [${weJson.join(", ")}])`,
     );
   }
 
   // main.bicep must actually emit a unique-key policy from the declared paths.
-  const bicep = readFileSync(MAIN_BICEP, 'utf8');
+  const bicep = readFileSync(MAIN_BICEP, "utf8");
   if (!/uniqueKeyPolicy/.test(bicep) || !/uniqueKeyPaths/.test(bicep)) {
-    errors.push('unique-key: main.bicep does not emit a uniqueKeyPolicy from containers.json uniqueKeyPaths');
+    errors.push(
+      "unique-key: main.bicep does not emit a uniqueKeyPolicy from containers.json uniqueKeyPaths",
+    );
   }
 
-  if (names.length > 0 && names.every((n) => eqSet(jsonUnique.get(n) ?? [], csUnique.get(n) ?? [])) && eqSet(weJson, ['/payload/worldsequence'])) {
-    console.log(`unique-key: OK — worldEvents unique key '/payload/worldsequence' parity (JSON/C#/Bicep)`);
+  if (
+    names.length > 0 &&
+    names.every((n) => eqSet(jsonUnique.get(n) ?? [], csUnique.get(n) ?? [])) &&
+    eqSet(weJson, ["/payload/worldsequence"])
+  ) {
+    console.log(
+      `unique-key: OK — worldEvents unique key '/payload/worldsequence' parity (JSON/C#/Bicep)`,
+    );
   }
 }
 
@@ -310,7 +324,7 @@ function checkNoSecrets() {
 
   // Raw secret values must not appear in ANY infra or ops file.
   for (const file of [...INFRA_FILES, ...OPS_FILES]) {
-    for (const { name, line } of scanContent(readFileSync(file, 'utf8'), RAW_VALUE_DENYLIST)) {
+    for (const { name, line } of scanContent(readFileSync(file, "utf8"), RAW_VALUE_DENYLIST)) {
       clean = false;
       errors.push(`no-secret: possible ${name} in ${rel(file)}:${line}`);
     }
@@ -318,11 +332,13 @@ function checkNoSecrets() {
 
   // The secret map MUST be a versionless Key Vault SecretUri reference (never a raw value / VaultName=).
   for (const file of INFRA_FILES) {
-    const content = readFileSync(file, 'utf8');
-    if (content.includes('Secrets__Map__')) {
+    const content = readFileSync(file, "utf8");
+    if (content.includes("Secrets__Map__")) {
       if (/@Microsoft\.KeyVault\(VaultName=/.test(content)) {
         clean = false;
-        errors.push(`no-secret: ${rel(file)} uses the VaultName= Key Vault reference form; use SecretUri=`);
+        errors.push(
+          `no-secret: ${rel(file)} uses the VaultName= Key Vault reference form; use SecretUri=`,
+        );
       }
       if (!/@Microsoft\.KeyVault\(SecretUri=/.test(content)) {
         clean = false;
@@ -334,12 +350,14 @@ function checkNoSecrets() {
   }
 
   // Every Bicep vault MUST assert unconditional purge protection.
-  for (const file of INFRA_FILES.filter((f) => f.endsWith('.bicep'))) {
-    const content = readFileSync(file, 'utf8');
-    if (content.includes('Microsoft.KeyVault/vaults@')) {
+  for (const file of INFRA_FILES.filter((f) => f.endsWith(".bicep"))) {
+    const content = readFileSync(file, "utf8");
+    if (content.includes("Microsoft.KeyVault/vaults@")) {
       if (!/enablePurgeProtection:\s*true\b/.test(content)) {
         clean = false;
-        errors.push(`no-secret: ${rel(file)} declares a Key Vault without unconditional \`enablePurgeProtection: true\``);
+        errors.push(
+          `no-secret: ${rel(file)} declares a Key Vault without unconditional \`enablePurgeProtection: true\``,
+        );
       }
     }
   }
@@ -360,7 +378,7 @@ function extractActiveArrayLiteral(text, paramName) {
   const decl = new RegExp(`^param\\s+${paramName}\\s*=`);
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
-    if (trimmed.startsWith('//')) continue;
+    if (trimmed.startsWith("//")) continue;
     if (decl.test(trimmed)) {
       start = i;
       break;
@@ -368,17 +386,17 @@ function extractActiveArrayLiteral(text, paramName) {
   }
   if (start === -1) return null;
 
-  let buf = '';
+  let buf = "";
   let depth = 0;
   let started = false;
   for (let i = start; i < lines.length; i++) {
-    const codeOnly = lines[i].replace(/\/\/.*$/, '');
+    const codeOnly = lines[i].replace(/\/\/.*$/, "");
     buf += `${codeOnly}\n`;
     for (const ch of codeOnly) {
-      if (ch === '[') {
+      if (ch === "[") {
         depth++;
         started = true;
-      } else if (ch === ']') {
+      } else if (ch === "]") {
         depth--;
       }
     }
@@ -388,10 +406,12 @@ function extractActiveArrayLiteral(text, paramName) {
 }
 
 function checkOnboardingRecords() {
-  const text = readFileSync(BICEPPARAM, 'utf8');
-  const literal = extractActiveArrayLiteral(text, 'onboardingRecords');
+  const text = readFileSync(BICEPPARAM, "utf8");
+  const literal = extractActiveArrayLiteral(text, "onboardingRecords");
   if (literal === null) {
-    errors.push('onboarding: could not find an active `param onboardingRecords = [...]` in main.bicepparam');
+    errors.push(
+      "onboarding: could not find an active `param onboardingRecords = [...]` in main.bicepparam",
+    );
     return;
   }
 
@@ -405,7 +425,9 @@ function checkOnboardingRecords() {
   });
 
   if (records.length === 0) {
-    console.log('onboarding: OK — 0 records (first-deploy shape); validation applies when records are added');
+    console.log(
+      "onboarding: OK — 0 records (first-deploy shape); validation applies when records are added",
+    );
     return;
   }
 
@@ -432,10 +454,12 @@ function checkOnboardingRecords() {
 
   records.forEach((r, i) => {
     if (
-      Object.prototype.hasOwnProperty.call(r, 'token') ||
-      Object.prototype.hasOwnProperty.call(r, 'Token')
+      Object.prototype.hasOwnProperty.call(r, "token") ||
+      Object.prototype.hasOwnProperty.call(r, "Token")
     ) {
-      push(`onboarding: record[${i}] contains a raw \`token\`/\`Token\` property — only tokenHash is allowed`);
+      push(
+        `onboarding: record[${i}] contains a raw \`token\`/\`Token\` property — only tokenHash is allowed`,
+      );
     }
     for (const field of required) {
       const val = r[field];
@@ -453,14 +477,16 @@ function checkOnboardingRecords() {
     }
   });
 
-  const civIds = records.map((r) => r.civId ?? '');
+  const civIds = records.map((r) => r.civId ?? "");
   const sorted = [...civIds].sort();
-  if (civIds.join('\u0000') !== sorted.join('\u0000')) {
-    push(`onboarding: records must be stably sorted by civId (found [${civIds.join(', ')}])`);
+  if (civIds.join("\u0000") !== sorted.join("\u0000")) {
+    push(`onboarding: records must be stably sorted by civId (found [${civIds.join(", ")}])`);
   }
 
   if (recordErrors === 0) {
-    console.log(`onboarding: OK — ${records.length} record(s), unique + well-formed + sorted by civId`);
+    console.log(
+      `onboarding: OK — ${records.length} record(s), unique + well-formed + sorted by civId`,
+    );
   }
 }
 
@@ -470,13 +496,18 @@ function checkOnboardingRecords() {
 function checkSecretHandling() {
   let clean = true;
   for (const file of OPS_FILES) {
-    for (const { name, line } of scanContent(readFileSync(file, 'utf8'), SECRET_HANDLING_DENYLIST)) {
+    for (const { name, line } of scanContent(
+      readFileSync(file, "utf8"),
+      SECRET_HANDLING_DENYLIST,
+    )) {
       clean = false;
       errors.push(`secret-handling: ${name} in ${rel(file)}:${line}`);
     }
   }
   if (clean) {
-    console.log(`secret-handling: OK — scanned ${OPS_FILES.length} ops files (CSPRNG, --file, no printed secrets)`);
+    console.log(
+      `secret-handling: OK — scanned ${OPS_FILES.length} ops files (CSPRNG, --file, no printed secrets)`,
+    );
   }
 }
 
@@ -491,7 +522,7 @@ function checkDeployTooling() {
       errors.push(`deploy-tooling: missing ${rel(file)}`);
       return;
     }
-    const content = readFileSync(file, 'utf8');
+    const content = readFileSync(file, "utf8");
     for (const { label, sub } of needles) {
       if (!content.includes(sub)) {
         clean = false;
@@ -502,23 +533,23 @@ function checkDeployTooling() {
 
   // Deploy script: verify checksum before deploy AND gate on readiness, throwing on failure.
   require(DEPLOY_SCRIPT, [
-    { label: 'checksum verification', sub: 'Get-FileHash' },
-    { label: 'checksum mismatch throw', sub: 'Checksum MISMATCH' },
-    { label: 'liveness probe', sub: '/health' },
-    { label: 'readiness probe', sub: '/health/ready' },
-    { label: 'readiness failure throw', sub: 'Health gate FAILED' },
-    { label: 'rollback pointer', sub: 'world.prev.zip' },
+    { label: "checksum verification", sub: "Get-FileHash" },
+    { label: "checksum mismatch throw", sub: "Checksum MISMATCH" },
+    { label: "liveness probe", sub: "/health" },
+    { label: "readiness probe", sub: "/health/ready" },
+    { label: "readiness failure throw", sub: "Health gate FAILED" },
+    { label: "rollback pointer", sub: "world.prev.zip" },
   ]);
 
   // Package script: retain the prior artifact AND its checksum, and checksum the new one.
   require(PACKAGE_SCRIPT, [
-    { label: 'prior-artifact retention', sub: 'world.prev.zip' },
-    { label: 'prior-checksum retention', sub: 'world.prev.zip.sha256' },
-    { label: 'checksum generation', sub: 'Get-FileHash' },
+    { label: "prior-artifact retention", sub: "world.prev.zip" },
+    { label: "prior-checksum retention", sub: "world.prev.zip.sha256" },
+    { label: "checksum generation", sub: "Get-FileHash" },
   ]);
 
   if (clean) {
-    console.log('deploy-tooling: OK — checksum verification + readiness gate present');
+    console.log("deploy-tooling: OK — checksum verification + readiness gate present");
   }
 }
 
@@ -526,7 +557,9 @@ function checkDeployTooling() {
 // (4b) Onboarding flow: credentials generated exactly once (managed-civ) — no World-only re-run
 // --------------------------------------------------------------------------------------------------
 function checkOnboardingFlow() {
-  const { managed, external, worldOnly } = categorizeOnboardingInvocations(readFileSync(RUNBOOK, 'utf8'));
+  const { managed, external, worldOnly } = categorizeOnboardingInvocations(
+    readFileSync(RUNBOOK, "utf8"),
+  );
   let ok = true;
   if (worldOnly > 0) {
     ok = false;
@@ -553,18 +586,22 @@ function checkOnboardingFlow() {
 // containers.json; a checked `<!-- world-container-count: N -->` marker keeps prose in lockstep.
 // --------------------------------------------------------------------------------------------------
 function checkRunbookSchemaDrift() {
-  const spec = JSON.parse(readFileSync(CONTAINERS_JSON, 'utf8'));
+  const spec = JSON.parse(readFileSync(CONTAINERS_JSON, "utf8"));
   const count = spec.containers.length;
-  const text = readFileSync(RUNBOOK, 'utf8');
+  const text = readFileSync(RUNBOOK, "utf8");
   let ok = true;
 
   const marker = parseContainerCountMarker(text);
   if (marker === null) {
     ok = false;
-    errors.push('runbook-schema: missing `<!-- world-container-count: N -->` marker in the runbook');
+    errors.push(
+      "runbook-schema: missing `<!-- world-container-count: N -->` marker in the runbook",
+    );
   } else if (marker !== count) {
     ok = false;
-    errors.push(`runbook-schema: runbook container-count marker ${marker} != containers.json count ${count}`);
+    errors.push(
+      `runbook-schema: runbook container-count marker ${marker} != containers.json count ${count}`,
+    );
   }
 
   for (const claimed of findHardcodedContainerCounts(text)) {
@@ -578,7 +615,7 @@ function checkRunbookSchemaDrift() {
 
   // The World README must not carry a stale hardcoded current-schema container count either.
   if (existsSync(WORLD_README)) {
-    const readme = readFileSync(WORLD_README, 'utf8');
+    const readme = readFileSync(WORLD_README, "utf8");
     for (const claimed of findHardcodedContainerCounts(readme)) {
       if (claimed !== count) {
         ok = false;
@@ -592,12 +629,14 @@ function checkRunbookSchemaDrift() {
   if (!hasImmutableUniqueKeyWarning(text)) {
     ok = false;
     errors.push(
-      'runbook-schema: runbook is missing the immutable `worldEvents` `/payload/worldsequence` unique-key fail-closed warning',
+      "runbook-schema: runbook is missing the immutable `worldEvents` `/payload/worldsequence` unique-key fail-closed warning",
     );
   }
 
   if (ok) {
-    console.log(`runbook-schema: OK — container-count marker ${count} matches containers.json, no stale counts, immutable unique-key warning present`);
+    console.log(
+      `runbook-schema: OK — container-count marker ${count} matches containers.json, no stale counts, immutable unique-key warning present`,
+    );
   }
 }
 
@@ -611,11 +650,11 @@ function runAll() {
   checkDeployTooling();
 
   if (errors.length > 0) {
-    console.error('\nWorld infra checks FAILED:');
+    console.error("\nWorld infra checks FAILED:");
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  console.log('\nAll World infra checks passed.');
+  console.log("\nAll World infra checks passed.");
 }
 
 // Only run when executed directly, so the self-test can import the detectors.

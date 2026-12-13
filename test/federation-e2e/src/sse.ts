@@ -67,7 +67,8 @@ export async function readSseUntil(url: string, options: SseReadOptions): Promis
 
         const remaining = maxBytes - consumedBytes;
         const bytes = result.value;
-        const accepted = bytes.byteLength > remaining ? bytes.subarray(0, Math.max(0, remaining)) : bytes;
+        const accepted =
+          bytes.byteLength > remaining ? bytes.subarray(0, Math.max(0, remaining)) : bytes;
         consumedBytes += accepted.byteLength;
         pending += decoder.decode(accepted, { stream: true });
         processFrames();
@@ -90,7 +91,10 @@ export async function readSseUntil(url: string, options: SseReadOptions): Promis
       }
     }
   } catch (caught) {
-    if (controller.signal.aborted || (caught instanceof DOMException && caught.name === "AbortError")) {
+    if (
+      controller.signal.aborted ||
+      (caught instanceof DOMException && caught.name === "AbortError")
+    ) {
       stopReason = "timeout";
     } else {
       stopReason = "error";

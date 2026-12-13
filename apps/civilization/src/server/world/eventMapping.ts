@@ -10,7 +10,7 @@ const EVENT_TYPE_ALLOWLIST: Partial<Record<SimulationEventType, string>> = {
   presidentElected: "civ.governance.president_elected.v1",
   constitutionAmended: "civ.governance.constitution_amended.v1",
   lawEnacted: "civ.governance.law_enacted.v1",
-  decreeIssued: "civ.governance.decree_issued.v1"
+  decreeIssued: "civ.governance.decree_issued.v1",
 };
 
 export function isExportableEvent(type: SimulationEventType): boolean {
@@ -22,7 +22,10 @@ export function isExportableEvent(type: SimulationEventType): boolean {
  * The `data` payload is built ONLY from explicitly whitelisted, citizen-safe fields — never the raw
  * event.payload (which may carry the full action, self-revision, or model identifiers).
  */
-export function mapEventToCloudEvent(event: SimulationEvent, civId: string): CloudEvent | undefined {
+export function mapEventToCloudEvent(
+  event: SimulationEvent,
+  civId: string,
+): CloudEvent | undefined {
   const type = EVENT_TYPE_ALLOWLIST[event.type];
   if (!type) {
     return undefined;
@@ -30,7 +33,7 @@ export function mapEventToCloudEvent(event: SimulationEvent, civId: string): Clo
 
   const data: Record<string, unknown> = {
     turn: event.turn,
-    summary: event.message
+    summary: event.message,
   };
   if (event.agentId) {
     data.agentRef = event.agentId;
@@ -48,6 +51,6 @@ export function mapEventToCloudEvent(event: SimulationEvent, civId: string): Clo
     time: event.createdAt,
     datacontenttype: "application/json",
     data,
-    idempotencykey: event.id
+    idempotencykey: event.id,
   };
 }

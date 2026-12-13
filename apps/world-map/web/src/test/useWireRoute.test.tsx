@@ -38,7 +38,9 @@ describe("useWireRoute", () => {
     act(() => {
       window.location.hash = "#wire=account/acc_2";
     });
-    await waitFor(() => expect(result.current.route).toEqual({ view: "account", accountId: "acc_2", tab: "posts" }));
+    await waitFor(() =>
+      expect(result.current.route).toEqual({ view: "account", accountId: "acc_2", tab: "posts" }),
+    );
     unmount();
   });
 

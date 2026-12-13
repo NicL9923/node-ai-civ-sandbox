@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/.artifacts/**",
+    "**/playwright-report/**",
+    "**/TestResults/**",
+    "**/bin/**",
+    "**/obj/**",
+    "package-lock.json",
+    "global.json",
+    ".config/**",
+    ".github/**",
+    "apps/world-map/src/**",
+    "apps/world-map/tests/**",
+    "docs/**",
+    "infra/**",
+    "packages/federation-contracts/generated/**",
+    "packages/federation-contracts/openapi/**",
+    "packages/federation-contracts/schemas/**",
+    "packages/federation-contracts/examples/**",
+    "test/fake-civilization/scenarios/**",
+    "test/federation-e2e/scenarios/**",
+    "**/*.md"
+  ]
+}

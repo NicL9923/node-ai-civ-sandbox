@@ -13,7 +13,10 @@ function urlOf(input: RequestInfo | URL): string {
   return (input as Request).url;
 }
 function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
 }
 const directory: SocialDirectory = { accountsForCiv: () => [], record: vi.fn() };
 const noopSubscribe = () => () => {};
@@ -27,7 +30,10 @@ describe("WireSurface", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         if (urlOf(input).includes("/social/feed")) {
-          return json({ items: [makePost({ postId: "p1", text: "Hello world" })], nextCursor: null });
+          return json({
+            items: [makePost({ postId: "p1", text: "Hello world" })],
+            nextCursor: null,
+          });
         }
         throw new Error("unexpected");
       }),
@@ -50,7 +56,10 @@ describe("WireSurface", () => {
   });
 
   it("returns to the observatory from the breadcrumb", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ items: [], nextCursor: null })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ items: [], nextCursor: null })),
+    );
     const exit = vi.fn();
     render(
       <WireSurface
@@ -72,7 +81,8 @@ describe("WireSurface", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        if (urlOf(input).includes("/social/feed")) return json({ items: [makePost({ postId: "p1" })], nextCursor: null });
+        if (urlOf(input).includes("/social/feed"))
+          return json({ items: [makePost({ postId: "p1" })], nextCursor: null });
         throw new Error("unexpected");
       }),
     );
@@ -99,7 +109,8 @@ describe("WireSurface", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = urlOf(input);
-        if (url.includes("/social/accounts/acc_alpha/posts")) return json({ items: [makePost({ postId: "p1" })], nextCursor: null });
+        if (url.includes("/social/accounts/acc_alpha/posts"))
+          return json({ items: [makePost({ postId: "p1" })], nextCursor: null });
         if (url.includes("/social/accounts/acc_alpha")) return json(makeAccount());
         throw new Error(`unexpected ${url}`);
       }),
@@ -117,7 +128,9 @@ describe("WireSurface", () => {
         baseUrl={BASE}
       />,
     );
-    await waitFor(() => expect(screen.getByRole("tablist", { name: /Profile sections/ })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("tablist", { name: /Profile sections/ })).toBeInTheDocument(),
+    );
 
     // No follow / mutation controls anywhere on the profile.
     const buttons = screen.getAllByRole("button").map((b) => (b.textContent ?? "").toLowerCase());
@@ -126,6 +139,10 @@ describe("WireSurface", () => {
     }
 
     await userEvent.click(screen.getByRole("tab", { name: "Followers" }));
-    expect(navigate).toHaveBeenCalledWith({ view: "account", accountId: "acc_alpha", tab: "followers" });
+    expect(navigate).toHaveBeenCalledWith({
+      view: "account",
+      accountId: "acc_alpha",
+      tab: "followers",
+    });
   });
 });

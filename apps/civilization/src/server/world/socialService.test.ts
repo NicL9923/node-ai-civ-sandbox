@@ -8,7 +8,7 @@ import {
   type FederationStateDoc,
   type SocialAccount,
   type SocialActorRef,
-  type SocialPost
+  type SocialPost,
 } from "./federationTypes.js";
 import { SocialService, type SocialSyncPlan } from "./socialService.js";
 
@@ -25,7 +25,7 @@ function config(overrides: Partial<ReturnType<typeof defaultSocialConfig>> = {})
     heartbeatIntervalMs: 30_000,
     pollIntervalMs: 10_000,
     outboxIntervalMs: 5_000,
-    social: defaultSocialConfig({ enabled: true, syncDebounceMs: 0, ...overrides })
+    social: defaultSocialConfig({ enabled: true, syncDebounceMs: 0, ...overrides }),
   };
 }
 
@@ -46,7 +46,7 @@ function agent(id: string, name: string, active = true): AgentProfile {
     memorySummaries: ["secret-memory"],
     relationships: [],
     createdAt: now,
-    updatedAt: now
+    updatedAt: now,
   };
 }
 
@@ -63,13 +63,16 @@ function seedSimulation(presidentId?: string, termNumber = 1): Simulation {
       params: {} as never,
       laws: [],
       violations: [],
-      president: presidentId ? { agentId: presidentId, termStartedTurn: 1, termNumber } : undefined
+      president: presidentId ? { agentId: presidentId, termStartedTurn: 1, termNumber } : undefined,
     },
-    config: {} as never
+    config: {} as never,
   };
 }
 
-async function seedStore(store: MemorySimulationStore, opts: { agents: AgentProfile[]; presidentId?: string; termNumber?: number; civId?: string }): Promise<void> {
+async function seedStore(
+  store: MemorySimulationStore,
+  opts: { agents: AgentProfile[]; presidentId?: string; termNumber?: number; civId?: string },
+): Promise<void> {
   await store.upsertSimulation(seedSimulation(opts.presidentId, opts.termNumber));
   for (const a of opts.agents) {
     await store.upsertAgent(a);
@@ -86,7 +89,7 @@ async function seedStore(store: MemorySimulationStore, opts: { agents: AgentProf
       connected: true,
       knownCivs: [],
       recentWorldNotes: [],
-      updatedAt: new Date(0).toISOString()
+      updatedAt: new Date(0).toISOString(),
     };
     await store.putFederationState(state);
   }
@@ -102,16 +105,24 @@ function fakeAccount(accountId: string, actor: SocialActorRef): SocialAccount {
     followerCount: 0,
     followingCount: 0,
     postCount: 0,
-    rateLimitPolicy: { postCooldownSeconds: 1, postsPerWindow: 10, reactionsPerWindow: 50, followsPerWindow: 50, windowSeconds: 60 },
+    rateLimitPolicy: {
+      postCooldownSeconds: 1,
+      postsPerWindow: 10,
+      reactionsPerWindow: 50,
+      followsPerWindow: 50,
+      windowSeconds: 60,
+    },
     createdAt: now,
     updatedAt: now,
-    worldsequence: "1"
+    worldsequence: "1",
   };
 }
 
 /** Build the SocialAccount[] response for a plan, mirroring request order with synthetic ids. */
 function responseFor(plan: SocialSyncPlan): SocialAccount[] {
-  return plan.request.accounts.map((upsert, index) => fakeAccount(`acct_${index}_${upsert.actor.kind}`, upsert.actor));
+  return plan.request.accounts.map((upsert, index) =>
+    fakeAccount(`acct_${index}_${upsert.actor.kind}`, upsert.actor),
+  );
 }
 
 async function apply(service: SocialService, plan: SocialSyncPlan): Promise<void> {
@@ -121,7 +132,12 @@ async function apply(service: SocialService, plan: SocialSyncPlan): Promise<void
 describe("SocialService account sync", () => {
   it("builds a batch of active agents plus one official account bound to the President term", async () => {
     const store = new MemorySimulationStore();
-    await seedStore(store, { agents: [agent("a1", "Ada"), agent("a2", "Ben")], presidentId: "a1", termNumber: 3, civId: "civ_a" });
+    await seedStore(store, {
+      agents: [agent("a1", "Ada"), agent("a2", "Ben")],
+      presidentId: "a1",
+      termNumber: 3,
+      civId: "civ_a",
+    });
     const service = new SocialService(store, config(), SIM_ID);
 
     const plan = await service.buildSyncPlan();
@@ -188,7 +204,12 @@ describe("SocialService account sync", () => {
 
   it("keeps a stable official account id across President rotation while updating authority", async () => {
     const store = new MemorySimulationStore();
-    await seedStore(store, { agents: [agent("a1", "Ada"), agent("a2", "Ben")], presidentId: "a1", termNumber: 1, civId: "civ_a" });
+    await seedStore(store, {
+      agents: [agent("a1", "Ada"), agent("a2", "Ben")],
+      presidentId: "a1",
+      termNumber: 1,
+      civId: "civ_a",
+    });
     const service = new SocialService(store, config(), SIM_ID);
     const plan1 = await service.buildSyncPlan();
     await apply(service, plan1!);
@@ -207,7 +228,11 @@ describe("SocialService account sync", () => {
 
   it("drops a deactivated agent from future syncs without deleting its account", async () => {
     const store = new MemorySimulationStore();
-    await seedStore(store, { agents: [agent("a1", "Ada"), agent("a2", "Ben")], presidentId: "a1", civId: "civ_a" });
+    await seedStore(store, {
+      agents: [agent("a1", "Ada"), agent("a2", "Ben")],
+      presidentId: "a1",
+      civId: "civ_a",
+    });
     const service = new SocialService(store, config(), SIM_ID);
     await apply(service, (await service.buildSyncPlan())!);
     expect((await service.getSnapshot()).agentAccounts.a2).toBeDefined();
@@ -244,7 +269,11 @@ describe("SocialService account sync", () => {
 describe("SocialService mutation enqueue", () => {
   async function synced(): Promise<{ store: MemorySimulationStore; service: SocialService }> {
     const store = new MemorySimulationStore();
-    await seedStore(store, { agents: [agent("a1", "Ada"), agent("a2", "Ben")], presidentId: "a1", civId: "civ_a" });
+    await seedStore(store, {
+      agents: [agent("a1", "Ada"), agent("a2", "Ben")],
+      presidentId: "a1",
+      civId: "civ_a",
+    });
     const service = new SocialService(store, config(), SIM_ID);
     await apply(service, (await service.buildSyncPlan())!);
     return { store, service };
@@ -259,13 +288,18 @@ describe("SocialService mutation enqueue", () => {
       authorityMode: "citizen",
       authorityRef: "agent-a1",
       idempotencyKey: "k1",
-      text: "hello world 🌍"
+      text: "hello world 🌍",
     });
     expect(result.ok).toBe(true);
     const outbox = await store.listOutbox(SIM_ID);
     expect(outbox).toHaveLength(1);
     expect(outbox[0]?.itemKind).toBe("social");
-    const payload = outbox[0]?.payload as { op: string; authorAccountId: string; text: string; authorization: { actingLocalAgentId: string } };
+    const payload = outbox[0]?.payload as {
+      op: string;
+      authorAccountId: string;
+      text: string;
+      authorization: { actingLocalAgentId: string };
+    };
     expect(payload.op).toBe("post");
     expect(payload.authorAccountId).toBe("acct_0_agent");
     expect(payload.text).toBe("hello world 🌍");
@@ -281,9 +315,12 @@ describe("SocialService mutation enqueue", () => {
       authorityMode: "president",
       authorityRef: "term-1",
       idempotencyKey: "k-off",
-      text: "an official statement"
+      text: "an official statement",
     });
-    const payload = (await store.listOutbox(SIM_ID))[0]?.payload as { authorAccountId: string; authorization: { officialTermNumber?: number } };
+    const payload = (await store.listOutbox(SIM_ID))[0]?.payload as {
+      authorAccountId: string;
+      authorization: { officialTermNumber?: number };
+    };
     // Two agents (a1, a2) + official ⇒ the official account is the third slot.
     expect(payload.authorAccountId).toBe("acct_2_official");
     expect(payload.authorization.officialTermNumber).toBe(1);
@@ -291,40 +328,111 @@ describe("SocialService mutation enqueue", () => {
 
   it("encodes unlike/unfollow as the boolean desired state", async () => {
     const { store, service } = await synced();
-    await service.enqueue({ op: "like", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "kl", targetPostId: "p1", liked: false });
-    await service.enqueue({ op: "follow", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "kf", targetAccountId: "acct_0_agent_other", following: false });
+    await service.enqueue({
+      op: "like",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "kl",
+      targetPostId: "p1",
+      liked: false,
+    });
+    await service.enqueue({
+      op: "follow",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "kf",
+      targetAccountId: "acct_0_agent_other",
+      following: false,
+    });
     const outbox = await store.listOutbox(SIM_ID);
     const like = outbox.find((i) => (i.payload as { op: string }).op === "like");
     const follow = outbox.find((i) => (i.payload as { op: string }).op === "follow");
-    expect((like?.payload as { liked: boolean }).liked).toBe(false);
-    expect((follow?.payload as { following: boolean }).following).toBe(false);
+    expect((like?.payload as { liked: boolean } | undefined)?.liked).toBe(false);
+    expect((follow?.payload as { following: boolean } | undefined)?.following).toBe(false);
   });
 
   it("is idempotent: re-enqueuing the same key does not duplicate the outbox item", async () => {
     const { store, service } = await synced();
-    await service.enqueue({ op: "post", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "dup", text: "x" });
-    await service.enqueue({ op: "post", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "dup", text: "x" });
+    await service.enqueue({
+      op: "post",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "dup",
+      text: "x",
+    });
+    await service.enqueue({
+      op: "post",
+      actingLocalAgentId: "a1",
+      useOfficialAccount: false,
+      authorityMode: "citizen",
+      authorityRef: "agent-a1",
+      idempotencyKey: "dup",
+      text: "x",
+    });
     expect(await store.listOutbox(SIM_ID)).toHaveLength(1);
   });
 
   it("rejects an intent for an unsynced account, a self-follow, and when disabled", async () => {
     const { service } = await synced();
-    expect(await service.enqueue({ op: "post", actingLocalAgentId: "ghost", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-ghost", idempotencyKey: "n1", text: "x" })).toEqual({ ok: false, reason: "account_not_synced" });
-    expect(await service.enqueue({ op: "follow", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "n2", targetAccountId: "acct_0_agent", following: true })).toEqual({ ok: false, reason: "invalid" });
+    expect(
+      await service.enqueue({
+        op: "post",
+        actingLocalAgentId: "ghost",
+        useOfficialAccount: false,
+        authorityMode: "citizen",
+        authorityRef: "agent-ghost",
+        idempotencyKey: "n1",
+        text: "x",
+      }),
+    ).toEqual({ ok: false, reason: "account_not_synced" });
+    expect(
+      await service.enqueue({
+        op: "follow",
+        actingLocalAgentId: "a1",
+        useOfficialAccount: false,
+        authorityMode: "citizen",
+        authorityRef: "agent-a1",
+        idempotencyKey: "n2",
+        targetAccountId: "acct_0_agent",
+        following: true,
+      }),
+    ).toEqual({ ok: false, reason: "invalid" });
 
     const store2 = new MemorySimulationStore();
     await seedStore(store2, { agents: [agent("a1", "Ada")], presidentId: "a1", civId: "civ_a" });
     const disabled = new SocialService(store2, config({ enabled: false }), SIM_ID);
-    expect(await disabled.enqueue({ op: "post", actingLocalAgentId: "a1", useOfficialAccount: false, authorityMode: "citizen", authorityRef: "agent-a1", idempotencyKey: "n3", text: "x" })).toEqual({ ok: false, reason: "disabled" });
+    expect(
+      await disabled.enqueue({
+        op: "post",
+        actingLocalAgentId: "a1",
+        useOfficialAccount: false,
+        authorityMode: "citizen",
+        authorityRef: "agent-a1",
+        idempotencyKey: "n3",
+        text: "x",
+      }),
+    ).toEqual({ ok: false, reason: "disabled" });
   });
 });
 
 describe("SocialService feed merge and direct replies", () => {
-  function post(overrides: Partial<SocialPost> & { postId: string; worldsequence: string }): SocialPost {
+  function post(
+    overrides: Partial<SocialPost> & { postId: string; worldsequence: string },
+  ): SocialPost {
     const now = new Date(0).toISOString();
     return {
       postId: overrides.postId,
-      author: overrides.author ?? { accountId: "acct_other", actor: { civId: "civ_b", displayName: "Ext", kind: "agent", localAgentId: "x" }, status: "active" },
+      author: overrides.author ?? {
+        accountId: "acct_other",
+        actor: { civId: "civ_b", displayName: "Ext", kind: "agent", localAgentId: "x" },
+        status: "active",
+      },
       status: overrides.status ?? "published",
       text: overrides.text ?? "a post",
       parentPostId: overrides.parentPostId ?? null,
@@ -334,17 +442,21 @@ describe("SocialService feed merge and direct replies", () => {
       likeCount: overrides.likeCount ?? 0,
       createdAt: now,
       tombstonedAt: overrides.tombstonedAt ?? null,
-      worldsequence: overrides.worldsequence
+      worldsequence: overrides.worldsequence,
     } as SocialPost;
   }
 
   it("merges by worldsequence DESC then postId ASC and bounds the cache", async () => {
     const store = new MemorySimulationStore();
-    const service = new SocialService(store, config({ feedCacheMax: 2, promptFeedItems: 2 }), SIM_ID);
+    const service = new SocialService(
+      store,
+      config({ feedCacheMax: 2, promptFeedItems: 2 }),
+      SIM_ID,
+    );
     await service.applyFeedPage([
       post({ postId: "p1", worldsequence: "10" }),
       post({ postId: "p2", worldsequence: "30" }),
-      post({ postId: "p3", worldsequence: "20" })
+      post({ postId: "p3", worldsequence: "20" }),
     ]);
     const snapshot = await service.getSnapshot();
     expect(snapshot.feed.map((f) => f.postId)).toEqual(["p2", "p3"]);
@@ -359,8 +471,16 @@ describe("SocialService feed merge and direct replies", () => {
     const myAccountId = (await service.getSnapshot()).agentAccounts.a1!.accountId;
 
     await service.applyFeedPage([
-      post({ postId: "root", worldsequence: "5", author: { accountId: myAccountId, actor: { civId: "civ_a", displayName: "Ada", kind: "agent", localAgentId: "a1" }, status: "active" } }),
-      post({ postId: "reply", worldsequence: "6", parentPostId: "root", text: "nice one!" })
+      post({
+        postId: "root",
+        worldsequence: "5",
+        author: {
+          accountId: myAccountId,
+          actor: { civId: "civ_a", displayName: "Ada", kind: "agent", localAgentId: "a1" },
+          status: "active",
+        },
+      }),
+      post({ postId: "reply", worldsequence: "6", parentPostId: "root", text: "nice one!" }),
     ]);
 
     const first = await service.takeDirectRepliesForAgent("a1", false);
@@ -379,13 +499,24 @@ describe("action schema (World Wire)", () => {
   });
 
   it("rejects a post over 280 code points and a whitespace-only post", () => {
-    expect(() => parseAgentAction({ type: "postSocial", text: "😀".repeat(281), rationale: "r" })).toThrow();
+    expect(() =>
+      parseAgentAction({ type: "postSocial", text: "😀".repeat(281), rationale: "r" }),
+    ).toThrow();
     expect(() => parseAgentAction({ type: "postSocial", text: "   ", rationale: "r" })).toThrow();
   });
 
   it("accepts boolean unlike/unfollow", () => {
-    expect(parseAgentAction({ type: "likeSocial", postId: "p1", liked: false, rationale: "r" }).type).toBe("likeSocial");
-    expect(parseAgentAction({ type: "followSocial", targetAccountId: "acct", following: false, rationale: "r" }).type).toBe("followSocial");
+    expect(
+      parseAgentAction({ type: "likeSocial", postId: "p1", liked: false, rationale: "r" }).type,
+    ).toBe("likeSocial");
+    expect(
+      parseAgentAction({
+        type: "followSocial",
+        targetAccountId: "acct",
+        following: false,
+        rationale: "r",
+      }).type,
+    ).toBe("followSocial");
   });
 });
 

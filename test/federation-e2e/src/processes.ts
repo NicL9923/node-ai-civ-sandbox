@@ -80,7 +80,13 @@ export function spawnManaged(options: SpawnOptions): ManagedProcess {
   child.stdout?.on("data", (chunk) => log.push(chunk));
   child.stderr?.on("data", (chunk) => log.push(chunk));
   child.on("error", (error) => log.push(`spawn error: ${error.message}`));
-  return { child, log, get pid() { return child.pid; } };
+  return {
+    child,
+    log,
+    get pid() {
+      return child.pid;
+    },
+  };
 }
 
 /** Fetch with an abortable per-attempt timeout; never throws, returns null on any failure. */
@@ -147,12 +153,18 @@ export async function pollUntil<T>(
     await delay(intervalMs);
   }
   const detail = lastError instanceof Error ? ` (last error: ${lastError.message})` : "";
-  throw new Error(`Timed out after ${timeoutMs}ms polling for ${options.label ?? "condition"}${detail}`);
+  throw new Error(
+    `Timed out after ${timeoutMs}ms polling for ${options.label ?? "condition"}${detail}`,
+  );
 }
 
 /** Best-effort graceful stop, then force-terminate only this recorded child after a short deadline. */
-export async function stopManaged(process: ManagedProcess | undefined, graceMs = 4_000): Promise<void> {
-  if (!process?.child || process.child.exitCode !== null || process.child.signalCode !== null) return;
+export async function stopManaged(
+  process: ManagedProcess | undefined,
+  graceMs = 4_000,
+): Promise<void> {
+  if (!process?.child || process.child.exitCode !== null || process.child.signalCode !== null)
+    return;
   const exited = new Promise<void>((resolve) => process.child.once("exit", () => resolve()));
   try {
     process.child.kill("SIGINT");

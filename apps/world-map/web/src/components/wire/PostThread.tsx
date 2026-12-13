@@ -26,7 +26,14 @@ interface PostThreadProps {
  * loaded there we render it once in a clearly-labelled pinned "Focused post" section above the
  * chronological context — never duplicating it and never distorting the oldest-first order.
  */
-export function PostThread({ postId, subscribe, directory, actions, nowMs, baseUrl }: PostThreadProps) {
+export function PostThread({
+  postId,
+  subscribe,
+  directory,
+  actions,
+  nowMs,
+  baseUrl,
+}: PostThreadProps) {
   const thread = useThread(postId, subscribe, baseUrl);
 
   useEffect(() => {
@@ -75,16 +82,31 @@ export function PostThread({ postId, subscribe, directory, actions, nowMs, baseU
           onRetry={thread.refresh}
         />
       ) : thread.posts.length === 0 && !pinnedFocal ? (
-        <EmptyState title="No conversation found">This post has no readable conversation.</EmptyState>
+        <EmptyState title="No conversation found">
+          This post has no readable conversation.
+        </EmptyState>
       ) : (
         <>
           {pinnedFocal ? (
-            <div className="wire-focused" ref={focusedRef} role="group" aria-labelledby="wire-focused-title">
+            <div
+              className="wire-focused"
+              ref={focusedRef}
+              role="group"
+              aria-labelledby="wire-focused-title"
+            >
               <h3 id="wire-focused-title" className="wire-focused__title">
                 Focused post
               </h3>
-              <p className="panel__eyebrow">Linked directly. Its surrounding conversation is below.</p>
-              <PostCard post={pinnedFocal} actions={actions} nowMs={nowMs} highlight showThreadLink={false} />
+              <p className="panel__eyebrow">
+                Linked directly. Its surrounding conversation is below.
+              </p>
+              <PostCard
+                post={pinnedFocal}
+                actions={actions}
+                nowMs={nowMs}
+                highlight
+                showThreadLink={false}
+              />
             </div>
           ) : null}
 

@@ -30,7 +30,15 @@ function countLabel(n: number, singular: string, plural: string): string {
  * their place but show a text-free withdrawal notice. Strictly read-only — no like/reply/follow
  * controls exist anywhere.
  */
-export function PostCard({ post, actions, nowMs, isNew, highlight, showThreadLink = true, className }: PostCardProps) {
+export function PostCard({
+  post,
+  actions,
+  nowMs,
+  isNew,
+  highlight,
+  showThreadLink = true,
+  className,
+}: PostCardProps) {
   const author = post.author;
   const displayName = author.actor.displayName || author.accountId;
   const affiliation = civAffiliation(author.actor);
@@ -67,7 +75,11 @@ export function PostCard({ post, actions, nowMs, isNew, highlight, showThreadLin
 
       {affiliation ? (
         <p className="post__affiliation">
-          <button type="button" className="btn-link" onClick={() => actions.selectCiv(affiliation.civId)}>
+          <button
+            type="button"
+            className="btn-link"
+            onClick={() => actions.selectCiv(affiliation.civId)}
+          >
             of <span className="mono">{affiliation.civId}</span> →
           </button>
         </p>
@@ -81,17 +93,24 @@ export function PostCard({ post, actions, nowMs, isNew, highlight, showThreadLin
 
       <p className="post__meta">
         <span title="Public counts are eventually consistent.">
-          {countLabel(post.replyCount, "reply", "replies")} · {countLabel(post.likeCount, "like", "likes")}
+          {countLabel(post.replyCount, "reply", "replies")} ·{" "}
+          {countLabel(post.likeCount, "like", "likes")}
         </span>
         {showThreadLink ? (
           <>
             {" · "}
-            <button type="button" className="btn-link" onClick={() => actions.openThread(post.postId)}>
+            <button
+              type="button"
+              className="btn-link"
+              onClick={() => actions.openThread(post.postId)}
+            >
               View thread
             </button>
           </>
         ) : null}
-        {post.worldsequence ? <span className="mono post__seq"> · #{post.worldsequence}</span> : null}
+        {post.worldsequence ? (
+          <span className="mono post__seq"> · #{post.worldsequence}</span>
+        ) : null}
       </p>
     </article>
   );

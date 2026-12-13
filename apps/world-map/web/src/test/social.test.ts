@@ -35,12 +35,16 @@ describe("social domain", () => {
 
     it("classifies a reply creation", () => {
       const post = makePost({ postId: "p2", parentPostId: "p1", replyDepth: 1 });
-      const signal = classifySocialEvent(makeSocialEvent(SOCIAL_EVENT_TYPES.replyCreated, { post }));
+      const signal = classifySocialEvent(
+        makeSocialEvent(SOCIAL_EVENT_TYPES.replyCreated, { post }),
+      );
       expect(signal?.kind).toBe("reply-created");
     });
 
     it("classifies like and unlike into reaction-changed with liked flag", () => {
-      const liked = classifySocialEvent(makeSocialEvent(SOCIAL_EVENT_TYPES.postLiked, { postId: "p1", accountId: "a" }));
+      const liked = classifySocialEvent(
+        makeSocialEvent(SOCIAL_EVENT_TYPES.postLiked, { postId: "p1", accountId: "a" }),
+      );
       const unliked = classifySocialEvent(
         makeSocialEvent(SOCIAL_EVENT_TYPES.postUnliked, { postId: "p1", accountId: "a" }),
       );
@@ -55,7 +59,11 @@ describe("social domain", () => {
           followedAccountId: "b",
         }),
       );
-      expect(followed).toMatchObject({ kind: "follow-changed", following: true, followerAccountId: "a" });
+      expect(followed).toMatchObject({
+        kind: "follow-changed",
+        following: true,
+        followerAccountId: "a",
+      });
     });
 
     it("classifies a tombstone with its timestamp", () => {
@@ -67,13 +75,21 @@ describe("social domain", () => {
           tombstonedAt: "2026-07-13T13:00:00Z",
         }),
       );
-      expect(signal).toMatchObject({ kind: "post-tombstoned", postId: "p1", tombstonedAt: "2026-07-13T13:00:00Z" });
+      expect(signal).toMatchObject({
+        kind: "post-tombstoned",
+        postId: "p1",
+        tombstonedAt: "2026-07-13T13:00:00Z",
+      });
     });
 
     it("returns null for non-social events and malformed payloads (never throws)", () => {
       expect(classifySocialEvent(makeSocialEvent("civ.agent.acted.v1", {}))).toBeNull();
       expect(classifySocialEvent(makeSocialEvent(SOCIAL_EVENT_TYPES.postCreated, null))).toBeNull();
-      expect(classifySocialEvent(makeSocialEvent(SOCIAL_EVENT_TYPES.postCreated, { post: { nope: true } }))).toBeNull();
+      expect(
+        classifySocialEvent(
+          makeSocialEvent(SOCIAL_EVENT_TYPES.postCreated, { post: { nope: true } }),
+        ),
+      ).toBeNull();
       expect(classifySocialEvent(makeSocialEvent(SOCIAL_EVENT_TYPES.postLiked, {}))).toBeNull();
     });
   });
@@ -95,7 +111,9 @@ describe("social domain", () => {
     });
 
     it("resolves civ affiliation for agents/officials but not system accounts", () => {
-      expect(civAffiliation({ civId: "civ_1", kind: "agent", displayName: "X" })).toEqual({ civId: "civ_1" });
+      expect(civAffiliation({ civId: "civ_1", kind: "agent", displayName: "X" })).toEqual({
+        civId: "civ_1",
+      });
       expect(civAffiliation({ civId: "world", kind: "system", displayName: "World" })).toBeNull();
       expect(civAffiliation(undefined)).toBeNull();
     });
@@ -129,7 +147,9 @@ describe("social domain", () => {
     });
 
     it("orders threads oldest-first and caps", () => {
-      const posts = ["3", "1", "2"].map((seq) => makePost({ postId: `p${seq}`, worldsequence: seq }));
+      const posts = ["3", "1", "2"].map((seq) =>
+        makePost({ postId: `p${seq}`, worldsequence: seq }),
+      );
       const merged = mergePosts([], posts, "asc", 2);
       expect(merged.map((p) => p.postId)).toEqual(["p1", "p2"]);
     });

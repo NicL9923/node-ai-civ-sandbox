@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import type { AgentProfile, AmendmentProposal, PresidentTerm, SimulationEvent, SimulationEventType, Tile, Vote, VoteChoice, WorldSnapshot } from "../shared/types.js";
+import type {
+  AgentProfile,
+  AmendmentProposal,
+  PresidentTerm,
+  SimulationEvent,
+  SimulationEventType,
+  Tile,
+  Vote,
+  VoteChoice,
+  WorldSnapshot,
+} from "../shared/types.js";
 
 const terrainIcons: Record<string, string> = {
   grass: "",
@@ -7,7 +17,7 @@ const terrainIcons: Record<string, string> = {
   stone: "^",
   farm: "#",
   forum: "O",
-  forest: "*"
+  forest: "*",
 };
 
 export function App() {
@@ -21,15 +31,19 @@ export function App() {
     if (!response.ok) {
       throw new Error(`World request failed: ${response.status}`);
     }
-    setSnapshot(await response.json() as WorldSnapshot);
+    setSnapshot((await response.json()) as WorldSnapshot);
   }
 
   useEffect(() => {
-    loadWorld().catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "Failed to load world."));
+    loadWorld().catch((loadError: unknown) =>
+      setError(loadError instanceof Error ? loadError.message : "Failed to load world."),
+    );
 
     const stream = new EventSource("/api/stream");
     stream.onmessage = () => {
-      loadWorld().catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "Failed to refresh world."));
+      loadWorld().catch((loadError: unknown) =>
+        setError(loadError instanceof Error ? loadError.message : "Failed to refresh world."),
+      );
     };
 
     const refreshEvents = [
@@ -55,28 +69,35 @@ export function App() {
       "violationRecorded",
       "fineIssued",
       "pardonIssued",
-      "policyChanged"
+      "policyChanged",
     ];
 
     for (const eventName of refreshEvents) {
       stream.addEventListener(eventName, () => {
-        loadWorld().catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "Failed to refresh world."));
+        loadWorld().catch((loadError: unknown) =>
+          setError(loadError instanceof Error ? loadError.message : "Failed to refresh world."),
+        );
       });
     }
 
-    stream.onerror = () => setError("Live stream disconnected. The browser will retry automatically.");
+    stream.onerror = () =>
+      setError("Live stream disconnected. The browser will retry automatically.");
     return () => stream.close();
   }, []);
 
   const selectedAgent = useMemo(
     () => snapshot?.agents.find((agent) => agent.id === selectedAgentId) ?? snapshot?.agents[0],
-    [selectedAgentId, snapshot?.agents]
+    [selectedAgentId, snapshot?.agents],
   );
 
   const president = snapshot?.simulation.governance?.president;
 
   if (!snapshot) {
-    return <main className="shell"><p>{error ?? "Waking the tiny republic..."}</p></main>;
+    return (
+      <main className="shell">
+        <p>{error ?? "Waking the tiny republic..."}</p>
+      </main>
+    );
   }
 
   return (
@@ -85,7 +106,11 @@ export function App() {
         <div>
           <p className="eyebrow">AI Civilization Sandbox</p>
           <h1>Turn {snapshot.simulation.turn}</h1>
-          <p>{snapshot.simulation.running ? "Autonomous deliberation is running." : "Simulation is paused."}</p>
+          <p>
+            {snapshot.simulation.running
+              ? "Autonomous deliberation is running."
+              : "Simulation is paused."}
+          </p>
         </div>
         <button type="button" onClick={() => setShowHistory((value) => !value)}>
           {showHistory ? "Current constitution" : "Constitution history"}
@@ -95,7 +120,12 @@ export function App() {
       {error ? <div className="warning">{error}</div> : null}
 
       <section className="layout">
-        <WorldGrid tiles={snapshot.tiles} agents={snapshot.agents} worldSize={snapshot.simulation.config.worldSize} onSelectAgent={setSelectedAgentId} />
+        <WorldGrid
+          tiles={snapshot.tiles}
+          agents={snapshot.agents}
+          worldSize={snapshot.simulation.config.worldSize}
+          onSelectAgent={setSelectedAgentId}
+        />
         <aside className="panel">
           <h2>Citizens</h2>
           <div className="agentList">
@@ -110,7 +140,11 @@ export function App() {
                 >
                   <span className="agentCardMain">
                     <strong>{agent.name}</strong>
-                    {isPresident ? <span className="presidentBadge" title="President" aria-label="President">★</span> : null}
+                    {isPresident ? (
+                      <span className="presidentBadge" title="President" aria-label="President">
+                        ★
+                      </span>
+                    ) : null}
                   </span>
                   <span className="agentCardMeta">
                     <span className="muted">{agent.model}</span>
@@ -142,7 +176,7 @@ function WorldGrid({
   tiles,
   agents,
   worldSize,
-  onSelectAgent
+  onSelectAgent,
 }: {
   tiles: Tile[];
   agents: AgentProfile[];
@@ -150,7 +184,9 @@ function WorldGrid({
   onSelectAgent: (agentId: string) => void;
 }) {
   const tileMap = new Map(tiles.map((tile) => [`${tile.position.x}:${tile.position.y}`, tile]));
-  const agentMap = new Map(agents.map((agent) => [`${agent.position.x}:${agent.position.y}`, agent]));
+  const agentMap = new Map(
+    agents.map((agent) => [`${agent.position.x}:${agent.position.y}`, agent]),
+  );
 
   return (
     <section className="world" aria-label="Simulation world">
@@ -170,9 +206,13 @@ function WorldGrid({
             key={`${x}:${y}`}
             className={`tile terrain-${tile?.terrain ?? "grass"}${isProductive ? " productive" : ""}`}
             title={`${tile?.terrain ?? "grass"} (${x}, ${y})${productivityNote}${agent ? ` - ${agent.name}` : ""}`}
-            onClick={() => agent ? onSelectAgent(agent.id) : undefined}
+            onClick={() => (agent ? onSelectAgent(agent.id) : undefined)}
           >
-            {agent ? <span className="agentToken">{agent.name.slice(0, 1)}</span> : terrainIcons[tile?.terrain ?? "grass"]}
+            {agent ? (
+              <span className="agentToken">{agent.name.slice(0, 1)}</span>
+            ) : (
+              terrainIcons[tile?.terrain ?? "grass"]
+            )}
           </button>
         );
       })}
@@ -185,7 +225,9 @@ function AgentDetails({ agent, president }: { agent: AgentProfile; president?: P
   return (
     <section className="agentDetails">
       <h3>{agent.name}</h3>
-      <p className="muted">Position ({agent.position.x}, {agent.position.y})</p>
+      <p className="muted">
+        Position ({agent.position.x}, {agent.position.y})
+      </p>
       <div className="agentStatRow">
         <span className="resourceChip lg" title="Resource wallet">
           <span aria-hidden="true">◈</span> {agent.resources} resources
@@ -196,7 +238,9 @@ function AgentDetails({ agent, president }: { agent: AgentProfile; president?: P
           </span>
         ) : null}
       </div>
-      {isPresident && president?.platform ? <p className="muted platformNote">“{president.platform}”</p> : null}
+      {isPresident && president?.platform ? (
+        <p className="muted platformNote">“{president.platform}”</p>
+      ) : null}
       <TagList title="Principles" items={agent.corePrinciples} />
       <TagList title="Traits" items={agent.personalityTraits} />
       <TagList title="Goals" items={agent.goals} />
@@ -205,14 +249,17 @@ function AgentDetails({ agent, president }: { agent: AgentProfile; president?: P
         <span className="muted">{agent.memorySummaries.length} stored</span>
       </div>
       <ol className="memoryList" aria-label={`${agent.name}'s recent memories`}>
-        {agent.memorySummaries.slice(-8).reverse().map((memory, index) => (
-          <li key={`${agent.id}-memory-${index}-${memory.slice(0, 24)}`}>
-            <details open={index === 0}>
-              <summary>{memory.length > 88 ? `${memory.slice(0, 88)}...` : memory}</summary>
-              <p>{memory}</p>
-            </details>
-          </li>
-        ))}
+        {agent.memorySummaries
+          .slice(-8)
+          .reverse()
+          .map((memory, index) => (
+            <li key={`${agent.id}-memory-${index}-${memory.slice(0, 24)}`}>
+              <details open={index === 0}>
+                <summary>{memory.length > 88 ? `${memory.slice(0, 88)}...` : memory}</summary>
+                <p>{memory}</p>
+              </details>
+            </li>
+          ))}
       </ol>
     </section>
   );
@@ -223,21 +270,35 @@ function TagList({ title, items }: { title: string; items: string[] }) {
     <>
       <h4>{title}</h4>
       <div className="tags">
-        {items.map((item) => <span key={item}>{item}</span>)}
+        {items.map((item) => (
+          <span key={item}>{item}</span>
+        ))}
       </div>
     </>
   );
 }
 
-function Constitution({ snapshot, showHistory }: { snapshot: WorldSnapshot; showHistory: boolean }) {
+function Constitution({
+  snapshot,
+  showHistory,
+}: {
+  snapshot: WorldSnapshot;
+  showHistory: boolean;
+}) {
   return (
     <section className="card">
-      <h2>{showHistory ? "Constitution history" : `Constitution v${snapshot.currentConstitution.version}`}</h2>
+      <h2>
+        {showHistory
+          ? "Constitution history"
+          : `Constitution v${snapshot.currentConstitution.version}`}
+      </h2>
       {showHistory ? (
         <div className="history">
           {snapshot.constitutionHistory.map((version) => (
             <details key={version.id}>
-              <summary>Version {version.version} - turn {version.createdAtTurn}</summary>
+              <summary>
+                Version {version.version} - turn {version.createdAtTurn}
+              </summary>
               <pre>{version.text}</pre>
             </details>
           ))}
@@ -250,7 +311,10 @@ function Constitution({ snapshot, showHistory }: { snapshot: WorldSnapshot; show
 }
 
 function Proposals({ snapshot }: { snapshot: WorldSnapshot }) {
-  const agentNameById = useMemo(() => new Map(snapshot.agents.map((agent) => [agent.id, agent.name])), [snapshot.agents]);
+  const agentNameById = useMemo(
+    () => new Map(snapshot.agents.map((agent) => [agent.id, agent.name])),
+    [snapshot.agents],
+  );
   const openProposals = snapshot.proposals.filter((proposal) => proposal.status === "open");
   const closedProposals = snapshot.proposals.filter((proposal) => proposal.status !== "open");
 
@@ -287,7 +351,7 @@ function ProposalSection({
   emptyText,
   defaultOpen = false,
   snapshot,
-  agentNameById
+  agentNameById,
 }: {
   title: string;
   proposals: AmendmentProposal[];
@@ -304,7 +368,12 @@ function ProposalSection({
       </summary>
       {proposals.length === 0 ? <p className="muted">{emptyText}</p> : null}
       {proposals.slice(0, 8).map((proposal) => (
-        <ProposalCard key={proposal.id} proposal={proposal} snapshot={snapshot} agentNameById={agentNameById} />
+        <ProposalCard
+          key={proposal.id}
+          proposal={proposal}
+          snapshot={snapshot}
+          agentNameById={agentNameById}
+        />
       ))}
     </details>
   );
@@ -313,7 +382,7 @@ function ProposalSection({
 function ProposalCard({
   proposal,
   snapshot,
-  agentNameById
+  agentNameById,
 }: {
   proposal: AmendmentProposal;
   snapshot: WorldSnapshot;
@@ -340,7 +409,11 @@ function ProposalCard({
         quorumRatio={snapshot.simulation.config.quorumRatio}
         supermajorityRatio={snapshot.simulation.config.supermajorityRatio}
       />
-      {proposal.votes.length > 0 ? <VoteDetails votes={proposal.votes} agentNameById={agentNameById} /> : <p className="muted">No votes yet.</p>}
+      {proposal.votes.length > 0 ? (
+        <VoteDetails votes={proposal.votes} agentNameById={agentNameById} />
+      ) : (
+        <p className="muted">No votes yet.</p>
+      )}
     </article>
   );
 }
@@ -350,7 +423,7 @@ function VoteSummary({
   totalAgents,
   currentTurn,
   quorumRatio,
-  supermajorityRatio
+  supermajorityRatio,
 }: {
   proposal: AmendmentProposal;
   totalAgents: number;
@@ -362,12 +435,18 @@ function VoteSummary({
   const castVotes = proposal.votes.length;
   const decisiveVotes = counts.yes + counts.no;
   const requiredQuorum = Math.ceil(totalAgents * quorumRatio);
-  const requiredYays = decisiveVotes === 0 ? Math.ceil(totalAgents * supermajorityRatio) : Math.ceil(decisiveVotes * supermajorityRatio);
+  const requiredYays =
+    decisiveVotes === 0
+      ? Math.ceil(totalAgents * supermajorityRatio)
+      : Math.ceil(decisiveVotes * supermajorityRatio);
   const closesIn = Math.max(0, proposal.closesTurn - currentTurn);
   const totalForBar = Math.max(1, castVotes);
 
   return (
-    <div className="voteSummary" aria-label={`Votes: ${counts.yes} yay, ${counts.no} nay, ${counts.abstain} abstain`}>
+    <div
+      className="voteSummary"
+      aria-label={`Votes: ${counts.yes} yay, ${counts.no} nay, ${counts.abstain} abstain`}
+    >
       <div className="voteCounts">
         <VoteCount label="Yay" count={counts.yes} choice="yes" />
         <VoteCount label="Nay" count={counts.no} choice="no" />
@@ -379,9 +458,19 @@ function VoteSummary({
         <span className="voteBarAbstain" style={{ flexGrow: counts.abstain / totalForBar }} />
       </div>
       <div className="voteRules">
-        <span>Quorum: {castVotes}/{totalAgents} voted {castVotes >= requiredQuorum ? "met" : `needs ${requiredQuorum}`}</span>
-        <span>Supermajority: {counts.yes}/{Math.max(1, decisiveVotes)} yays {counts.yes >= requiredYays ? "met" : `needs ${requiredYays}`}</span>
-        <span>{proposal.status === "open" ? `Closes in: ${closesIn} turns` : `Resolved ${proposal.resolvedAt ? new Date(proposal.resolvedAt).toLocaleString() : "recently"}`}</span>
+        <span>
+          Quorum: {castVotes}/{totalAgents} voted{" "}
+          {castVotes >= requiredQuorum ? "met" : `needs ${requiredQuorum}`}
+        </span>
+        <span>
+          Supermajority: {counts.yes}/{Math.max(1, decisiveVotes)} yays{" "}
+          {counts.yes >= requiredYays ? "met" : `needs ${requiredYays}`}
+        </span>
+        <span>
+          {proposal.status === "open"
+            ? `Closes in: ${closesIn} turns`
+            : `Resolved ${proposal.resolvedAt ? new Date(proposal.resolvedAt).toLocaleString() : "recently"}`}
+        </span>
       </div>
     </div>
   );
@@ -395,7 +484,13 @@ function VoteCount({ label, count, choice }: { label: string; count: number; cho
   );
 }
 
-function VoteDetails({ votes, agentNameById }: { votes: Vote[]; agentNameById: Map<string, string> }) {
+function VoteDetails({
+  votes,
+  agentNameById,
+}: {
+  votes: Vote[];
+  agentNameById: Map<string, string>;
+}) {
   return (
     <details className="voteDetails">
       <summary>Individual votes</summary>
@@ -419,7 +514,7 @@ function countVotes(votes: Vote[]): Record<VoteChoice, number> {
       counts[vote.choice] += 1;
       return counts;
     },
-    { yes: 0, no: 0, abstain: 0 }
+    { yes: 0, no: 0, abstain: 0 },
   );
 }
 
@@ -427,7 +522,7 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
   const { agents } = snapshot;
   const governance = snapshot.simulation.governance;
   const nameById = useMemo(() => new Map(agents.map((agent) => [agent.id, agent.name])), [agents]);
-  const nameOf = (id?: string) => (id ? nameById.get(id) ?? id : "Unknown");
+  const nameOf = (id?: string) => (id ? (nameById.get(id) ?? id) : "Unknown");
 
   if (!governance) {
     return null;
@@ -436,16 +531,22 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
   const president = governance.president;
   const election = governance.election;
   const activeLaws = governance.laws.filter((law) => law.active);
-  const pendingViolations = governance.violations.filter((violation) => violation.status === "pending");
-  const finedCount = governance.violations.filter((violation) => violation.status === "fined").length;
-  const pardonedCount = governance.violations.filter((violation) => violation.status === "pardoned").length;
+  const pendingViolations = governance.violations.filter(
+    (violation) => violation.status === "pending",
+  );
+  const finedCount = governance.violations.filter(
+    (violation) => violation.status === "fined",
+  ).length;
+  const pardonedCount = governance.violations.filter(
+    (violation) => violation.status === "pardoned",
+  ).length;
 
   const powers = [
     { label: "Tax", on: governance.params.presidentCanTax },
     { label: "Spend", on: governance.params.presidentCanSpend },
     { label: "Fine", on: governance.params.presidentCanFine },
     { label: "Pardon", on: governance.params.presidentCanPardon },
-    { label: "Decree", on: governance.params.presidentCanDecree }
+    { label: "Decree", on: governance.params.presidentCanDecree },
   ];
 
   const params = [
@@ -453,7 +554,7 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
     { label: "Proposal cost", value: governance.params.proposalCost },
     { label: "Change-tile cost", value: governance.params.changeTileCost },
     { label: "Tax cap / action", value: governance.params.taxCapPerAction },
-    { label: "Fine max", value: governance.params.fineMax }
+    { label: "Fine max", value: governance.params.fineMax },
   ];
 
   const tallies = new Map<string, number>();
@@ -467,7 +568,8 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
       <div className="govHeader">
         <h2>Government</h2>
         <span className="treasuryChip" title="Public treasury">
-          <span className="muted">Treasury</span> <span aria-hidden="true">◈</span> {governance.treasury}
+          <span className="muted">Treasury</span> <span aria-hidden="true">◈</span>{" "}
+          {governance.treasury}
         </span>
       </div>
 
@@ -476,8 +578,12 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
           <h4>Executive</h4>
           {president ? (
             <>
-              <p className="govLead"><span aria-hidden="true">★</span> {nameOf(president.agentId)}</p>
-              <p className="muted">Term {president.termNumber} · since turn {president.termStartedTurn}</p>
+              <p className="govLead">
+                <span aria-hidden="true">★</span> {nameOf(president.agentId)}
+              </p>
+              <p className="muted">
+                Term {president.termNumber} · since turn {president.termStartedTurn}
+              </p>
               {president.platform ? <p className="platformNote">“{president.platform}”</p> : null}
             </>
           ) : (
@@ -521,7 +627,9 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
                     <li key={candidate.agentId} className="candidate">
                       <div className="candidateTop">
                         <strong>{nameOf(candidate.agentId)}</strong>
-                        <span className="tallyCount">{votes} {votes === 1 ? "vote" : "votes"}</span>
+                        <span className="tallyCount">
+                          {votes} {votes === 1 ? "vote" : "votes"}
+                        </span>
                       </div>
                       <div className="tallyBar" aria-hidden="true">
                         <span style={{ inlineSize: `${Math.round(share * 100)}%` }} />
@@ -536,7 +644,9 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
         ) : election?.winnerAgentId ? (
           <div className="govBlock">
             <h4>Last election</h4>
-            <p className="govLead"><span aria-hidden="true">★</span> {nameOf(election.winnerAgentId)}</p>
+            <p className="govLead">
+              <span aria-hidden="true">★</span> {nameOf(election.winnerAgentId)}
+            </p>
             <p className="muted">Elected · closed turn {election.closesTurn}</p>
           </div>
         ) : null}
@@ -558,7 +668,9 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
                   </div>
                   <p>{law.description}</p>
                   {law.type === "prohibition" && law.forbiddenAction ? (
-                    <p className="muted">Forbids: <code>{law.forbiddenAction}</code></p>
+                    <p className="muted">
+                      Forbids: <code>{law.forbiddenAction}</code>
+                    </p>
                   ) : null}
                   {law.type === "tax" && typeof law.amount === "number" ? (
                     <p className="muted">Amount: {law.amount}</p>
@@ -590,7 +702,9 @@ function Government({ snapshot }: { snapshot: WorldSnapshot }) {
             </ul>
           )}
           {finedCount + pardonedCount > 0 ? (
-            <p className="muted resolvedNote">{finedCount} fined · {pardonedCount} pardoned</p>
+            <p className="muted resolvedNote">
+              {finedCount} fined · {pardonedCount} pardoned
+            </p>
           ) : null}
         </div>
       </div>

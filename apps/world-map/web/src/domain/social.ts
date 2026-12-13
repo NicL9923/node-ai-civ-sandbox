@@ -49,7 +49,11 @@ function readObj(data: unknown): Record<string, unknown> | null {
 
 function readPost(data: Record<string, unknown> | null): SocialPost | null {
   const post = data?.post;
-  if (post && typeof post === "object" && typeof (post as { postId?: unknown }).postId === "string") {
+  if (
+    post &&
+    typeof post === "object" &&
+    typeof (post as { postId?: unknown }).postId === "string"
+  ) {
     return post as SocialPost;
   }
   return null;
@@ -111,7 +115,9 @@ export function classifySocialEvent(event: WorldEvent): SocialSignal | null {
       const civId = data?.civId;
       const accountIds = data?.accountIds;
       if (typeof civId !== "string") return null;
-      const ids = Array.isArray(accountIds) ? accountIds.filter((x): x is string => typeof x === "string") : [];
+      const ids = Array.isArray(accountIds)
+        ? accountIds.filter((x): x is string => typeof x === "string")
+        : [];
       return { kind: "account-synced", civId, accountIds: ids };
     }
     default:
@@ -226,7 +232,10 @@ export function mergePosts(
  * array reference when nothing changed. Order is stable because a like/reply count change does not
  * change `worldsequence`.
  */
-export function replaceExistingPosts(items: SocialPost[], replacements: SocialPost[]): SocialPost[] {
+export function replaceExistingPosts(
+  items: SocialPost[],
+  replacements: SocialPost[],
+): SocialPost[] {
   if (replacements.length === 0) return items;
   const byId = new Map(replacements.map((p) => [p.postId, p] as const));
   let changed = false;
@@ -255,7 +264,9 @@ export function mergeAccounts(
 ): SocialAccountSummary[] {
   if (incoming.length === 0) return current;
   const seen = new Set(current.map((a) => a.accountId));
-  const additions = incoming.filter((a) => a && typeof a.accountId === "string" && !seen.has(a.accountId));
+  const additions = incoming.filter(
+    (a) => a && typeof a.accountId === "string" && !seen.has(a.accountId),
+  );
   if (additions.length === 0) return current;
   const next = current.concat(additions);
   return next.length > cap ? next.slice(0, cap) : next;

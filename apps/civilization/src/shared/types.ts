@@ -236,8 +236,8 @@ export interface LawSpecInput {
   amount?: number;
 }
 
-export type AgentAction =
-  AgentSelfRevision & (
+export type AgentAction = AgentSelfRevision &
+  (
     | { type: "move"; dx: -1 | 0 | 1; dy: -1 | 0 | 1; rationale: string }
     | { type: "converse"; targetAgentId: string; message: string; rationale: string }
     | { type: "reflect"; memory: string; rationale: string }
@@ -252,14 +252,35 @@ export type AgentAction =
         enactLaw?: LawSpecInput;
       }
     | { type: "vote"; proposalId: string; choice: VoteChoice; rationale: string }
-    | { type: "changeTile"; x: number; y: number; terrain: Terrain; label?: string; rationale: string }
+    | {
+        type: "changeTile";
+        x: number;
+        y: number;
+        terrain: Terrain;
+        label?: string;
+        rationale: string;
+      }
     | { type: "gather"; rationale: string }
     | { type: "transfer"; targetAgentId: string; amount: number; rationale: string }
     | { type: "runForOffice"; platform: string; rationale: string }
     | { type: "voteForPresident"; candidateAgentId: string; rationale: string }
     | { type: "tax"; amount: number; rationale: string }
-    | { type: "spend"; targetAgentId?: string; x?: number; y?: number; amount: number; rationale: string }
-    | { type: "fine"; targetAgentId: string; amount: number; reason: string; violationId?: string; rationale: string }
+    | {
+        type: "spend";
+        targetAgentId?: string;
+        x?: number;
+        y?: number;
+        amount: number;
+        rationale: string;
+      }
+    | {
+        type: "fine";
+        targetAgentId: string;
+        amount: number;
+        reason: string;
+        violationId?: string;
+        rationale: string;
+      }
     | { type: "pardon"; violationId: string; rationale: string }
     | { type: "decree"; law: LawSpecInput; rationale: string }
     | {

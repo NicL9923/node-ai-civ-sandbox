@@ -34,12 +34,15 @@ describe("fake civilization state", () => {
       protocolVersion: "1",
       registeredAt: "2026-01-01T00:00:00.000Z",
     };
-    const civilization = new FakeCivilization({
-      alias: "aurora",
-      displayName: "Aurora",
-      worldBaseUrl: "https://world.test/world/v1",
-      capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-    }, { state, clock: { now: () => new Date("2026-01-01T00:00:00.000Z") } });
+    const civilization = new FakeCivilization(
+      {
+        alias: "aurora",
+        displayName: "Aurora",
+        worldBaseUrl: "https://world.test/world/v1",
+        capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+      },
+      { state, clock: { now: () => new Date("2026-01-01T00:00:00.000Z") } },
+    );
     expect(civilization.createEvent("civ.test.v1", {}).id).toBe("aurora-evt-1");
     expect(civilization.createEvent("civ.test.v1", {}).id).toBe("aurora-evt-2");
     expect(state.nextEventSequence).toBe(3);
@@ -105,10 +108,11 @@ describe("fake civilization state", () => {
       tombstonedAt: null,
       worldsequence: "2",
     };
-    const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), {
-      status,
-      headers: { "content-type": "application/json" },
-    });
+    const reply = (status: number, body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json" },
+      });
     [
       reply(200, { accounts: [account] }),
       reply(201, post),
@@ -136,13 +140,16 @@ describe("fake civilization state", () => {
         tombstonedAt: "2026-01-01T00:01:00.000Z",
       }),
     ].forEach((response) => transport.enqueue({ reply: response }));
-    const civilization = new FakeCivilization({
-      alias: "aurora",
-      displayName: "Aurora",
-      worldBaseUrl: "https://world.test/world/v1",
-      hmacSecret: "never-persist-social-secret",
-      capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-    }, { state, transport });
+    const civilization = new FakeCivilization(
+      {
+        alias: "aurora",
+        displayName: "Aurora",
+        worldBaseUrl: "https://world.test/world/v1",
+        hmacSecret: "never-persist-social-secret",
+        capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+      },
+      { state, transport },
+    );
     const officialAuthority = {
       presidentLocalAgentId: "agent-president",
       presidentDisplayName: "President Sol",
@@ -177,7 +184,9 @@ describe("fake civilization state", () => {
     expect(state.social.accounts[account.accountId]).toEqual(account);
     expect(state.social.officialAuthorities[account.accountId]).toEqual(officialAuthority);
     expect(state.social.posts[post.postId]?.status).toBe("tombstoned");
-    expect(state.social.follows[JSON.stringify([account.accountId, "acct-target"])]?.changed).toBe(true);
+    expect(state.social.follows[JSON.stringify([account.accountId, "acct-target"])]?.changed).toBe(
+      true,
+    );
     expect(state.social.likes[JSON.stringify([post.postId, account.accountId])]?.liked).toBe(true);
     expect(serializeState(state)).not.toContain("never-persist-social-secret");
   });
@@ -195,38 +204,44 @@ describe("fake civilization state", () => {
       transport.enqueue({
         method: "POST",
         path: "/world/v1/social/posts",
-        reply: new Response(JSON.stringify({
-          postId,
-          author: {
-            accountId: "acct-1",
-            actor: {
-              civId: "civ_aurora",
-              localAgentId: "agent-1",
-              displayName: "Agent One",
-              kind: "agent",
+        reply: new Response(
+          JSON.stringify({
+            postId,
+            author: {
+              accountId: "acct-1",
+              actor: {
+                civId: "civ_aurora",
+                localAgentId: "agent-1",
+                displayName: "Agent One",
+                kind: "agent",
+              },
+              status: "active",
             },
-            status: "active",
-          },
-          status: "published",
-          text: postId,
-          parentPostId: null,
-          conversationRootPostId: postId,
-          replyDepth: 0,
-          replyCount: 0,
-          likeCount: 0,
-          createdAt: "2026-01-01T00:00:00.000Z",
-          tombstonedAt: null,
-          worldsequence: postId === "post-1" ? "1" : "2",
-        }), { status: 201, headers: { "content-type": "application/json" } }),
+            status: "published",
+            text: postId,
+            parentPostId: null,
+            conversationRootPostId: postId,
+            replyDepth: 0,
+            replyCount: 0,
+            likeCount: 0,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            tombstonedAt: null,
+            worldsequence: postId === "post-1" ? "1" : "2",
+          }),
+          { status: 201, headers: { "content-type": "application/json" } },
+        ),
       });
     }
-    const civilization = new FakeCivilization({
-      alias: "aurora",
-      displayName: "Aurora",
-      worldBaseUrl: "https://world.test/world/v1",
-      hmacSecret: "shared-secret",
-      capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-    }, { state, transport });
+    const civilization = new FakeCivilization(
+      {
+        alias: "aurora",
+        displayName: "Aurora",
+        worldBaseUrl: "https://world.test/world/v1",
+        hmacSecret: "shared-secret",
+        capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+      },
+      { state, transport },
+    );
     const authorization = {
       actingLocalAgentId: "agent-1",
       authorityDecision: { mode: "delegated", ref: "concurrent-posts" },

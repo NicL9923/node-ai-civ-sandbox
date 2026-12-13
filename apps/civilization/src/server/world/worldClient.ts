@@ -65,9 +65,9 @@ export function createWorldClient(baseUrl: string, signer?: WorldSigner): WorldC
             method,
             path: url.pathname,
             query,
-            body
+            body,
           },
-          signer.secret
+          signer.secret,
         );
 
         request.headers.set("X-Civ-Id", signer.civId);
@@ -80,7 +80,7 @@ export function createWorldClient(baseUrl: string, signer?: WorldSigner): WorldC
           request.headers.set("traceparent", generateTraceparent());
         }
         return request;
-      }
+      },
     });
   }
 

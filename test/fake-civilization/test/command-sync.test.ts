@@ -3,10 +3,11 @@ import { FakeCivilization } from "../src/fake-civilization.js";
 import { createInitialState } from "../src/state.js";
 import { ScriptedTransport } from "../src/transport.js";
 
-const response = (status: number, body: unknown) => new Response(JSON.stringify(body), {
-  status,
-  headers: { "content-type": "application/json" },
-});
+const response = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
 function fake(transport: ScriptedTransport) {
   const state = createInitialState("Aurora", "1.0.0");
@@ -17,20 +18,23 @@ function fake(transport: ScriptedTransport) {
     registeredAt: "2026-01-01T00:00:00.000Z",
   };
   state.projection.civId = "civ_aurora";
-  return new FakeCivilization({
-    alias: "aurora",
-    displayName: "Aurora",
-    worldBaseUrl: "https://world.test/world/v1",
-    hmacSecret: "not-logged",
-    capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact", "message"] },
-    retry: { maxAttempts: 2, initialDelayMs: 0, maxDelayMs: 0 },
-  }, {
-    transport,
-    state,
-    clock: { now: () => new Date("2026-01-01T00:00:00.000Z") },
-    nonceSource: { next: () => "nonce" },
-    sleeper: { sleep: async () => undefined },
-  });
+  return new FakeCivilization(
+    {
+      alias: "aurora",
+      displayName: "Aurora",
+      worldBaseUrl: "https://world.test/world/v1",
+      hmacSecret: "not-logged",
+      capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact", "message"] },
+      retry: { maxAttempts: 2, initialDelayMs: 0, maxDelayMs: 0 },
+    },
+    {
+      transport,
+      state,
+      clock: { now: () => new Date("2026-01-01T00:00:00.000Z") },
+      nonceSource: { next: () => "nonce" },
+      sleeper: { sleep: async () => undefined },
+    },
+  );
 }
 
 describe("command sync", () => {
@@ -82,14 +86,16 @@ describe("command sync", () => {
       method: "GET",
       path: "/world/v1/civilizations/civ_aurora/commands",
       reply: response(200, {
-        items: [{
-          id: "event-1",
-          specversion: "1.0",
-          type: "world.future.v9",
-          source: "/world",
-          datacontenttype: "application/json",
-          commandid: "cmd-1",
-        }],
+        items: [
+          {
+            id: "event-1",
+            specversion: "1.0",
+            type: "world.future.v9",
+            source: "/world",
+            datacontenttype: "application/json",
+            commandid: "cmd-1",
+          },
+        ],
         nextCursor: "cursor-2",
       }),
     });
@@ -109,7 +115,9 @@ describe("command sync", () => {
     expect(result.rejected).toBe(1);
     expect(result.pages).toBe(2);
     expect(civilization.state.lastProcessedCommandCursor).toBeNull();
-    expect(civilization.state.processedCommands["cmd-1"]?.problem?.code).toBe("unsupported_command_type");
+    expect(civilization.state.processedCommands["cmd-1"]?.problem?.code).toBe(
+      "unsupported_command_type",
+    );
   });
 
   it("does not advance the cursor when terminal ACK retries are exhausted", async () => {
@@ -118,15 +126,17 @@ describe("command sync", () => {
       method: "GET",
       path: "/world/v1/civilizations/civ_aurora/commands",
       reply: response(200, {
-        items: [{
-          id: "event-1",
-          specversion: "1.0",
-          type: "world.civilization.message.v1",
-          source: "/world",
-          datacontenttype: "application/json",
-          commandid: "cmd-1",
-          data: { interactionId: "int-1", fromCiv: "civ_borealis", body: "hello" },
-        }],
+        items: [
+          {
+            id: "event-1",
+            specversion: "1.0",
+            type: "world.civilization.message.v1",
+            source: "/world",
+            datacontenttype: "application/json",
+            commandid: "cmd-1",
+            data: { interactionId: "int-1", fromCiv: "civ_borealis", body: "hello" },
+          },
+        ],
         nextCursor: "cursor-2",
       }),
     });
@@ -134,7 +144,13 @@ describe("command sync", () => {
       transport.enqueue({
         method: "POST",
         path: "/world/v1/civilizations/civ_aurora/commands/cmd-1/ack",
-        reply: response(500, { type: "about:blank", title: "Transient", status: 500, code: "transient", retryable: true }),
+        reply: response(500, {
+          type: "about:blank",
+          title: "Transient",
+          status: 500,
+          code: "transient",
+          retryable: true,
+        }),
       });
     }
     const civilization = fake(transport);
@@ -146,15 +162,17 @@ describe("command sync", () => {
       method: "GET",
       path: "/world/v1/civilizations/civ_aurora/commands",
       reply: response(200, {
-        items: [{
-          id: "event-1",
-          specversion: "1.0",
-          type: "world.civilization.message.v1",
-          source: "/world",
-          datacontenttype: "application/json",
-          commandid: "cmd-1",
-          data: { interactionId: "int-1", fromCiv: "civ_borealis", body: "hello" },
-        }],
+        items: [
+          {
+            id: "event-1",
+            specversion: "1.0",
+            type: "world.civilization.message.v1",
+            source: "/world",
+            datacontenttype: "application/json",
+            commandid: "cmd-1",
+            data: { interactionId: "int-1", fromCiv: "civ_borealis", body: "hello" },
+          },
+        ],
         nextCursor: "cursor-2",
       }),
     });
@@ -182,13 +200,15 @@ describe("command sync", () => {
       method: "GET",
       path: "/world/v1/civilizations/civ_aurora/commands",
       reply: response(200, {
-        items: [{
-          id: "event-1",
-          specversion: "1.0",
-          type: "world.future.v9",
-          source: "/world",
-          commandid: "cmd-1",
-        }],
+        items: [
+          {
+            id: "event-1",
+            specversion: "1.0",
+            type: "world.future.v9",
+            source: "/world",
+            commandid: "cmd-1",
+          },
+        ],
         nextCursor: "cursor-2",
       }),
     });
