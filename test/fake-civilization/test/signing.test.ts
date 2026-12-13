@@ -16,13 +16,21 @@ interface Vector {
     body: string;
     secret: string;
   };
-  expected: { canonicalQuery: string; bodySha256Hex: string; canonicalString: string; signature: string };
+  expected: {
+    canonicalQuery: string;
+    bodySha256Hex: string;
+    canonicalString: string;
+    signature: string;
+  };
 }
 
 describe("HmacSigner", () => {
   it("matches the shared federation signing vectors independently", async () => {
     const contents = await readFile(
-      new URL("../../../packages/federation-contracts/examples/signing.vector.json", import.meta.url),
+      new URL(
+        "../../../packages/federation-contracts/examples/signing.vector.json",
+        import.meta.url,
+      ),
       "utf8",
     );
     const vectors = (JSON.parse(contents) as { vectors: Vector[] }).vectors;
@@ -37,6 +45,8 @@ describe("HmacSigner", () => {
   });
 
   it("normalizes repeated and reserved query values", () => {
-    expect(canonicalQuery("z=a+b&z=a%20b&a=%7E&a=hello world")).toBe("a=hello%20world&a=~&z=a%20b&z=a%20b");
+    expect(canonicalQuery("z=a+b&z=a%20b&a=%7E&a=hello world")).toBe(
+      "a=hello%20world&a=~&z=a%20b&z=a%20b",
+    );
   });
 });

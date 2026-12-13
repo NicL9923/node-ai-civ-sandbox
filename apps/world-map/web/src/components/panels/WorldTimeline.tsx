@@ -43,8 +43,10 @@ function EventRow({
   isNew: boolean;
 }) {
   const data = readData(event);
-  const from = data?.fromDisplayName ?? (data?.fromCiv ? civs.get(data.fromCiv)?.displayName ?? data.fromCiv : null);
-  const target = event.subject ? civs.get(event.subject)?.displayName ?? event.subject : null;
+  const from =
+    data?.fromDisplayName ??
+    (data?.fromCiv ? (civs.get(data.fromCiv)?.displayName ?? data.fromCiv) : null);
+  const target = event.subject ? (civs.get(event.subject)?.displayName ?? event.subject) : null;
   const ageMs = nowMs - toEpochMs(event.time);
 
   return (
@@ -118,7 +120,13 @@ export function WorldTimeline({ feed, civs, nowMs }: WorldTimelineProps) {
         <>
           <ul className="timeline__list">
             {feed.visible.map((event) => (
-              <EventRow key={event.id} event={event} civs={civs} nowMs={nowMs} isNew={isNew(event.id)} />
+              <EventRow
+                key={event.id}
+                event={event}
+                civs={civs}
+                nowMs={nowMs}
+                isNew={isNew(event.id)}
+              />
             ))}
           </ul>
           {feed.hasOlder ? (

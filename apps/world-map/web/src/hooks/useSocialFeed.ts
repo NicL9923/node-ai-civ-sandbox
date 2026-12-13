@@ -10,7 +10,10 @@ import { usePostRefetcher } from "./usePostRefetcher";
 export const SOCIAL_PAGE_LIMIT = 50;
 export const SOCIAL_MAX_RETAINED = 500;
 
-export interface SocialFeed extends Pick<CursorListState<SocialPost>, "status" | "error" | "hasMore" | "loadingMore" | "loadMore"> {
+export interface SocialFeed extends Pick<
+  CursorListState<SocialPost>,
+  "status" | "error" | "hasMore" | "loadingMore" | "loadMore"
+> {
   posts: SocialPost[];
   /** postIds that streamed in live after this snapshot opened (for a subtle "new" marker). */
   liveIds: ReadonlySet<string>;
@@ -82,7 +85,9 @@ export function useSocialFeed(
         }
         case "post-tombstoned": {
           applyPatch((items) =>
-            items.map((p) => (p.postId === signal.postId ? tombstonePost(p, signal.tombstonedAt) : p)),
+            items.map((p) =>
+              p.postId === signal.postId ? tombstonePost(p, signal.tombstonedAt) : p,
+            ),
           );
           break;
         }

@@ -27,7 +27,10 @@ export function useAccount(accountId: string, baseUrl?: string): AccountHeader {
     setStatus("loading");
     setError(null);
     client
-      .GET("/social/accounts/{accountId}", { params: { path: { accountId } }, signal: controller.signal })
+      .GET("/social/accounts/{accountId}", {
+        params: { path: { accountId } },
+        signal: controller.signal,
+      })
       .then(({ data, error: err }) => {
         if (controller.signal.aborted) return;
         if (err || !data) {
@@ -39,7 +42,8 @@ export function useAccount(accountId: string, baseUrl?: string): AccountHeader {
         setStatus("ready");
       })
       .catch((e) => {
-        if (controller.signal.aborted || (e instanceof DOMException && e.name === "AbortError")) return;
+        if (controller.signal.aborted || (e instanceof DOMException && e.name === "AbortError"))
+          return;
         setStatus("error");
         setError("Couldn't load this account.");
       });

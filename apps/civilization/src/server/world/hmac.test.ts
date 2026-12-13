@@ -1,18 +1,32 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { buildCanonicalString, canonicalQuery, sha256Hex, sign, type SigningInput } from "./hmac.js";
+import {
+  buildCanonicalString,
+  canonicalQuery,
+  sha256Hex,
+  sign,
+  type SigningInput,
+} from "./hmac.js";
 
 // The authoritative golden vectors are owned by P1 (packages/federation-contracts). Loading them here
 // (rather than copying) guarantees the connector's signing stays byte-identical to the shared contract.
 const vectorsPath = fileURLToPath(
-  new URL("../../../../../packages/federation-contracts/examples/signing.vector.json", import.meta.url)
+  new URL(
+    "../../../../../packages/federation-contracts/examples/signing.vector.json",
+    import.meta.url,
+  ),
 );
 
 interface Vector {
   name: string;
   input: SigningInput & { secret: string };
-  expected: { canonicalQuery: string; bodySha256Hex: string; canonicalString: string; signature: string };
+  expected: {
+    canonicalQuery: string;
+    bodySha256Hex: string;
+    canonicalString: string;
+    signature: string;
+  };
 }
 
 const vectors = JSON.parse(readFileSync(vectorsPath, "utf8")).vectors as Vector[];

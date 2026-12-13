@@ -12,8 +12,17 @@ import {
 describe("configuration", () => {
   it("applies source precedence and redacts credentials", () => {
     const config = resolveConfig(
-      { alias: "file", displayName: "File", worldBaseUrl: "https://file.test", hmacSecret: "file-secret" },
-      { alias: "environment", displayName: "Environment", worldBaseUrl: "https://environment.test" },
+      {
+        alias: "file",
+        displayName: "File",
+        worldBaseUrl: "https://file.test",
+        hmacSecret: "file-secret",
+      },
+      {
+        alias: "environment",
+        displayName: "Environment",
+        worldBaseUrl: "https://environment.test",
+      },
       { alias: "cli" },
     );
     expect(config.alias).toBe("cli");
@@ -30,10 +39,14 @@ describe("configuration", () => {
       hmacSecret: "file-secret",
       capabilities: { supportedInteractionKinds: ["contact"] },
     };
-    const config = resolveConfig(file, environmentConfig({
-      FAKE_CIV_HMAC_SECRET: "",
-      FAKE_CIV_PROTOCOL_VERSION: "2.0.0",
-    }), {});
+    const config = resolveConfig(
+      file,
+      environmentConfig({
+        FAKE_CIV_HMAC_SECRET: "",
+        FAKE_CIV_PROTOCOL_VERSION: "2.0.0",
+      }),
+      {},
+    );
 
     expect(config).toMatchObject({
       alias: "file",
@@ -49,12 +62,16 @@ describe("configuration", () => {
   });
 
   it("resolves a complete file configuration without environment or CLI values", () => {
-    const config = resolveConfig({
-      alias: "file",
-      displayName: "File",
-      worldBaseUrl: "https://file.test",
-      capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
-    }, environmentConfig({}), {});
+    const config = resolveConfig(
+      {
+        alias: "file",
+        displayName: "File",
+        worldBaseUrl: "https://file.test",
+        capabilities: { protocolVersion: "1.0.0", supportedInteractionKinds: ["contact"] },
+      },
+      environmentConfig({}),
+      {},
+    );
 
     expect(config).toMatchObject({
       alias: "file",
@@ -86,11 +103,15 @@ describe("configuration", () => {
 
   it("rejects malformed primitive values in configuration files", async () => {
     const path = join(process.cwd(), "malformed-config-for-test.json");
-    await writeFile(path, JSON.stringify({
-      alias: "aurora",
-      displayName: 42,
-      worldBaseUrl: "https://world.test",
-    }), "utf8");
+    await writeFile(
+      path,
+      JSON.stringify({
+        alias: "aurora",
+        displayName: 42,
+        worldBaseUrl: "https://world.test",
+      }),
+      "utf8",
+    );
     try {
       await expect(readConfigFile(path)).rejects.toBeInstanceOf(ConfigurationError);
     } finally {
@@ -99,11 +120,17 @@ describe("configuration", () => {
   });
 
   it("rejects malformed retry policy primitives before runtime", () => {
-    expect(() => resolveConfig({
-      alias: "aurora",
-      displayName: "Aurora",
-      worldBaseUrl: "https://world.test",
-      retry: { maxAttempts: 0, initialDelayMs: -1 },
-    }, {}, {})).toThrow(ConfigurationError);
+    expect(() =>
+      resolveConfig(
+        {
+          alias: "aurora",
+          displayName: "Aurora",
+          worldBaseUrl: "https://world.test",
+          retry: { maxAttempts: 0, initialDelayMs: -1 },
+        },
+        {},
+        {},
+      ),
+    ).toThrow(ConfigurationError);
   });
 });

@@ -93,9 +93,7 @@ describe("schemas reject invalid documents", () => {
 
   it("ProblemDetails requires the stable code field", () => {
     const validate = validatorFor("ProblemDetails");
-    expect(
-      validate({ type: "about:blank", title: "x", status: 400 }),
-    ).toBe(false);
+    expect(validate({ type: "about:blank", title: "x", status: 400 })).toBe(false);
   });
 
   it("CloudEvent worldsequence must be a string int64, not a JSON number", () => {
@@ -137,18 +135,25 @@ describe("schemas reject invalid documents", () => {
       civId: string;
       accounts: unknown[];
     };
-    expect(validate({ ...request, accounts: Array.from({ length: 101 }, (_, i) => ({
-      actor: {
+    expect(
+      validate({
+        ...request,
+        accounts: Array.from({ length: 101 }, (_, i) => ({
+          actor: {
+            civId: request.civId,
+            localAgentId: `agent_${i}`,
+            displayName: `Agent ${i}`,
+            kind: "agent",
+          },
+        })),
+      }),
+    ).toBe(false);
+    expect(
+      validate({
         civId: request.civId,
-        localAgentId: `agent_${i}`,
-        displayName: `Agent ${i}`,
-        kind: "agent",
-      },
-    })) })).toBe(false);
-    expect(validate({
-      civId: request.civId,
-      accounts: [{ actor: { civId: request.civId, displayName: "World", kind: "system" } }],
-    })).toBe(false);
+        accounts: [{ actor: { civId: request.civId, displayName: "World", kind: "system" } }],
+      }),
+    ).toBe(false);
   });
 
   it("requires official authority with a President-term decision reference", () => {
@@ -164,13 +169,15 @@ describe("schemas reject invalid documents", () => {
     };
     expect(validate(official)).toBe(true);
     expect(validate({ actor: official.actor })).toBe(false);
-    expect(validate({
-      ...official,
-      officialAuthority: {
-        ...official.officialAuthority,
-        authorityDecision: { mode: "president" },
-      },
-    })).toBe(false);
+    expect(
+      validate({
+        ...official,
+        officialAuthority: {
+          ...official.officialAuthority,
+          authorityDecision: { mode: "president" },
+        },
+      }),
+    ).toBe(false);
   });
 
   it("generates a constructible strict social authorization type", () => {
@@ -208,14 +215,16 @@ describe("schemas reject invalid documents", () => {
 
   it("retains the open CloudEvent payload fallback for future social types", () => {
     const validate = validatorFor("CloudEvent");
-    expect(validate({
-      id: "evt_future",
-      specversion: "1.0",
-      type: "world.social.poll.created.v1",
-      source: "/world/social",
-      data: { futureField: { nested: true } },
-      worldsequence: "9999",
-    })).toBe(true);
+    expect(
+      validate({
+        id: "evt_future",
+        specversion: "1.0",
+        type: "world.social.poll.created.v1",
+        source: "/world/social",
+        data: { futureField: { nested: true } },
+        worldsequence: "9999",
+      }),
+    ).toBe(true);
   });
 
   it("requires privacy-safe typed data for every known social event", () => {
@@ -227,21 +236,25 @@ describe("schemas reject invalid documents", () => {
       source: "/world/social",
       worldsequence: "10000",
     };
-    expect(validate({
-      ...base,
-      data: example("social.event.post-tombstoned.data.json"),
-    })).toBe(true);
-    expect(validate({
-      ...base,
-      data: {
-        postId: "post_100",
-        authorAccountId: "acct_aurora_ada",
-        conversationRootPostId: "post_100",
-        tombstonedAt: "2026-07-22T21:05:00Z",
-        deletedText: "must not escape",
-        authorization: { actingLocalAgentId: "private" },
-      },
-    })).toBe(false);
+    expect(
+      validate({
+        ...base,
+        data: example("social.event.post-tombstoned.data.json"),
+      }),
+    ).toBe(true);
+    expect(
+      validate({
+        ...base,
+        data: {
+          postId: "post_100",
+          authorAccountId: "acct_aurora_ada",
+          conversationRootPostId: "post_100",
+          tombstonedAt: "2026-07-22T21:05:00Z",
+          deletedText: "must not escape",
+          authorization: { actingLocalAgentId: "private" },
+        },
+      }),
+    ).toBe(false);
     expect(validate(base)).toBe(false);
   });
 
@@ -261,12 +274,14 @@ describe("schemas reject invalid documents", () => {
 
   it("bounds account-sync event summaries to the sync batch maximum", () => {
     const validate = validatorFor("SocialAccountSyncedEventData");
-    expect(validate({
-      civId: "civ_a",
-      accountIds: Array.from({ length: 101 }, (_, i) => `acct_${i}`),
-      createdCount: 101,
-      updatedCount: 0,
-    })).toBe(false);
+    expect(
+      validate({
+        civId: "civ_a",
+        accountIds: Array.from({ length: 101 }, (_, i) => `acct_${i}`),
+        createdCount: 101,
+        updatedCount: 0,
+      }),
+    ).toBe(false);
   });
 
   it("binds reaction and follow event names to their desired-state booleans", () => {
@@ -280,28 +295,38 @@ describe("schemas reject invalid documents", () => {
     const reaction = example("social.event.reaction-changed.data.json") as Record<string, unknown>;
     const follow = example("social.event.follow-changed.data.json") as Record<string, unknown>;
     expect(validate({ ...base, type: "world.social.post.liked.v1", data: reaction })).toBe(true);
-    expect(validate({
-      ...base,
-      type: "world.social.post.liked.v1",
-      data: { ...reaction, liked: false },
-    })).toBe(false);
-    expect(validate({ ...base, type: "world.social.account.followed.v1", data: follow })).toBe(true);
-    expect(validate({
-      ...base,
-      type: "world.social.account.followed.v1",
-      data: { ...follow, following: false },
-    })).toBe(false);
+    expect(
+      validate({
+        ...base,
+        type: "world.social.post.liked.v1",
+        data: { ...reaction, liked: false },
+      }),
+    ).toBe(false);
+    expect(validate({ ...base, type: "world.social.account.followed.v1", data: follow })).toBe(
+      true,
+    );
+    expect(
+      validate({
+        ...base,
+        type: "world.social.account.followed.v1",
+        data: { ...follow, following: false },
+      }),
+    ).toBe(false);
   });
 
   it("distinguishes roots, replies, and their event payloads", () => {
     const post = example("social.post.json") as Record<string, unknown>;
-    const replyData = example("social.event.reply-created.data.json") as { post: Record<string, unknown> };
+    const replyData = example("social.event.reply-created.data.json") as {
+      post: Record<string, unknown>;
+    };
     expect(validatorFor("SocialPost")({ ...post, parentPostId: null, replyDepth: 4 })).toBe(false);
-    expect(validatorFor("SocialPost")({
-      ...post,
-      parentPostId: "post_parent",
-      replyDepth: 0,
-    })).toBe(false);
+    expect(
+      validatorFor("SocialPost")({
+        ...post,
+        parentPostId: "post_parent",
+        replyDepth: 0,
+      }),
+    ).toBe(false);
     expect(validatorFor("SocialPostCreatedEventData")({ post: replyData.post })).toBe(false);
     expect(validatorFor("SocialReplyCreatedEventData")({ post })).toBe(false);
   });

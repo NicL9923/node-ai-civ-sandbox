@@ -1,8 +1,4 @@
-import type {
-  SocialAccount,
-  SocialAccountSummary,
-  SocialPost,
-} from "../api/social";
+import type { SocialAccount, SocialAccountSummary, SocialPost } from "../api/social";
 import type { WorldEvent } from "../api/types";
 
 /** Deterministic World Wire sample data for tests. */

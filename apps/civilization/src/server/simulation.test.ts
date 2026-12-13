@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { AgentProfile, AmendmentProposal, Governance, Simulation, Tile } from "../shared/types.js";
+import type {
+  AgentProfile,
+  AmendmentProposal,
+  Governance,
+  Simulation,
+  Tile,
+} from "../shared/types.js";
 import { validateAction } from "./simulation.js";
 
 const governance: Governance = {
@@ -14,10 +20,10 @@ const governance: Governance = {
     taxCapPerAction: 3,
     fineMax: 8,
     proposalCost: 3,
-    changeTileCost: 2
+    changeTileCost: 2,
   },
   laws: [],
-  violations: []
+  violations: [],
 };
 
 const simulation: Simulation = {
@@ -42,12 +48,19 @@ const simulation: Simulation = {
     gatherBase: 1,
     tileMaxProductivity: 6,
     tileRegenInterval: 4,
-    electionWindowTurns: 8
-  }
+    electionWindowTurns: 8,
+  },
 };
 
 function withGovernance(overrides: Partial<Governance>): Simulation {
-  return { ...simulation, governance: { ...governance, ...overrides, params: { ...governance.params, ...overrides.params } } };
+  return {
+    ...simulation,
+    governance: {
+      ...governance,
+      ...overrides,
+      params: { ...governance.params, ...overrides.params },
+    },
+  };
 }
 
 const actor: AgentProfile = {
@@ -65,7 +78,7 @@ const actor: AgentProfile = {
   memorySummaries: [],
   relationships: [],
   createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString()
+  updatedAt: new Date(0).toISOString(),
 };
 
 const agents: AgentProfile[] = [
@@ -75,32 +88,55 @@ const agents: AgentProfile[] = [
     id: "agent_b",
     name: "Turing",
     model: "grok-4.3",
-    position: { x: 2, y: 1 }
-  }
+    position: { x: 2, y: 1 },
+  },
 ];
 
 const tiles: Tile[] = Array.from({ length: 16 }, (_, index) => ({
   id: `tile_${index}`,
   simulationId: "default",
   position: { x: index % 4, y: Math.floor(index / 4) },
-  terrain: "grass"
+  terrain: "grass",
 }));
 
 describe("validateAction", () => {
   it("rejects movement outside the world", () => {
-    expect(validateAction(simulation, { ...actor, position: { x: 0, y: 0 } }, { type: "move", dx: -1, dy: 0, rationale: "leave" }, agents, tiles, [])).toBe(
-      "move would leave the world bounds"
-    );
+    expect(
+      validateAction(
+        simulation,
+        { ...actor, position: { x: 0, y: 0 } },
+        { type: "move", dx: -1, dy: 0, rationale: "leave" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBe("move would leave the world bounds");
   });
 
   it("allows adjacent tile changes when affordable", () => {
-    expect(validateAction(simulation, actor, { type: "changeTile", x: 2, y: 2, terrain: "farm", rationale: "grow food" }, agents, tiles, [])).toBeUndefined();
+    expect(
+      validateAction(
+        simulation,
+        actor,
+        { type: "changeTile", x: 2, y: 2, terrain: "farm", rationale: "grow food" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBeUndefined();
   });
 
   it("rejects tile changes the agent cannot afford", () => {
-    expect(validateAction(simulation, { ...actor, resources: 1 }, { type: "changeTile", x: 2, y: 2, terrain: "farm", rationale: "grow food" }, agents, tiles, [])).toBe(
-      "cannot afford to change a tile"
-    );
+    expect(
+      validateAction(
+        simulation,
+        { ...actor, resources: 1 },
+        { type: "changeTile", x: 2, y: 2, terrain: "farm", rationale: "grow food" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBe("cannot afford to change a tile");
   });
 
   it("rejects duplicate votes", () => {
@@ -116,55 +152,122 @@ describe("validateAction", () => {
         openedTurn: 1,
         closesTurn: 20,
         votes: [{ agentId: "agent_a", choice: "yes", rationale: "ok", turn: 2 }],
-        createdAt: new Date(0).toISOString()
-      }
+        createdAt: new Date(0).toISOString(),
+      },
     ];
 
-    expect(validateAction(simulation, actor, { type: "vote", proposalId: "proposal_1", choice: "yes", rationale: "again" }, agents, tiles, proposals)).toBe(
-      "agent has already voted on this proposal"
-    );
+    expect(
+      validateAction(
+        simulation,
+        actor,
+        { type: "vote", proposalId: "proposal_1", choice: "yes", rationale: "again" },
+        agents,
+        tiles,
+        proposals,
+      ),
+    ).toBe("agent has already voted on this proposal");
   });
 
   it("always allows gather (recovery is never blocked)", () => {
-    expect(validateAction(simulation, { ...actor, resources: 0 }, { type: "gather", rationale: "recover" }, agents, tiles, [])).toBeUndefined();
+    expect(
+      validateAction(
+        simulation,
+        { ...actor, resources: 0 },
+        { type: "gather", rationale: "recover" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBeUndefined();
   });
 
   it("rejects a transfer the agent cannot fund", () => {
-    expect(validateAction(simulation, { ...actor, resources: 2 }, { type: "transfer", targetAgentId: "agent_b", amount: 5, rationale: "gift" }, agents, tiles, [])).toBe(
-      "insufficient resources to transfer"
-    );
+    expect(
+      validateAction(
+        simulation,
+        { ...actor, resources: 2 },
+        { type: "transfer", targetAgentId: "agent_b", amount: 5, rationale: "gift" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBe("insufficient resources to transfer");
   });
 
   it("rejects proposals when the agent cannot afford the cost", () => {
-    expect(validateAction(simulation, { ...actor, resources: 1 }, { type: "proposeAmendment", title: "X", proposedText: "A serious amendment long enough to be considered valid.", rationale: "why" }, agents, tiles, [])).toBe(
-      "cannot afford the proposal cost"
-    );
+    expect(
+      validateAction(
+        simulation,
+        { ...actor, resources: 1 },
+        {
+          type: "proposeAmendment",
+          title: "X",
+          proposedText: "A serious amendment long enough to be considered valid.",
+          rationale: "why",
+        },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBe("cannot afford the proposal cost");
   });
 
   it("blocks executive actions for non-presidents", () => {
-    expect(validateAction(simulation, actor, { type: "tax", amount: 2, rationale: "revenue" }, agents, tiles, [])).toBe(
-      "only the President may tax"
-    );
+    expect(
+      validateAction(
+        simulation,
+        actor,
+        { type: "tax", amount: 2, rationale: "revenue" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBe("only the President may tax");
   });
 
   it("allows the sitting President to tax when the power is granted", () => {
-    const sim = withGovernance({ president: { agentId: "agent_a", termStartedTurn: 0, termNumber: 1 } });
-    expect(validateAction(sim, actor, { type: "tax", amount: 2, rationale: "revenue" }, agents, tiles, [])).toBeUndefined();
+    const sim = withGovernance({
+      president: { agentId: "agent_a", termStartedTurn: 0, termNumber: 1 },
+    });
+    expect(
+      validateAction(
+        sim,
+        actor,
+        { type: "tax", amount: 2, rationale: "revenue" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBeUndefined();
   });
 
   it("denies a President a power the constitution has revoked", () => {
     const sim = withGovernance({
       president: { agentId: "agent_a", termStartedTurn: 0, termNumber: 1 },
-      params: { ...governance.params, presidentCanTax: false }
+      params: { ...governance.params, presidentCanTax: false },
     });
-    expect(validateAction(sim, actor, { type: "tax", amount: 2, rationale: "revenue" }, agents, tiles, [])).toBe(
-      "the constitution does not grant the President power to tax"
-    );
+    expect(
+      validateAction(
+        sim,
+        actor,
+        { type: "tax", amount: 2, rationale: "revenue" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBe("the constitution does not grant the President power to tax");
   });
 
   it("rejects running for office with no open election", () => {
-    expect(validateAction(simulation, actor, { type: "runForOffice", platform: "vote me", rationale: "ambition" }, agents, tiles, [])).toBe(
-      "no election is currently open"
-    );
+    expect(
+      validateAction(
+        simulation,
+        actor,
+        { type: "runForOffice", platform: "vote me", rationale: "ambition" },
+        agents,
+        tiles,
+        [],
+      ),
+    ).toBe("no election is currently open");
   });
 });

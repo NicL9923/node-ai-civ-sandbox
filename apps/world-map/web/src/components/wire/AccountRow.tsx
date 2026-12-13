@@ -4,7 +4,13 @@ import { KindBadge } from "./KindBadge";
 import type { WireActions } from "./types";
 
 /** One account in a followers/following/directory list. Opens the profile; civ link returns to map. */
-export function AccountRow({ account, actions }: { account: SocialAccountSummary; actions: WireActions }) {
+export function AccountRow({
+  account,
+  actions,
+}: {
+  account: SocialAccountSummary;
+  actions: WireActions;
+}) {
   const displayName = account.actor.displayName || account.accountId;
   const affiliation = civAffiliation(account.actor);
   return (
@@ -18,7 +24,11 @@ export function AccountRow({ account, actions }: { account: SocialAccountSummary
         <KindBadge kind={account.actor.kind} />
       </button>
       {affiliation ? (
-        <button type="button" className="btn-link" onClick={() => actions.selectCiv(affiliation.civId)}>
+        <button
+          type="button"
+          className="btn-link"
+          onClick={() => actions.selectCiv(affiliation.civId)}
+        >
           <span className="mono">{affiliation.civId}</span> →
         </button>
       ) : null}

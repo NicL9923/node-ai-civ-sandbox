@@ -16,7 +16,16 @@ interface RelationshipEdgeProps {
  * trust, and the signal accent marks genuine threat — never color alone. `<title>` gives the
  * edge an accessible name.
  */
-export function RelationshipEdge({ x1, y1, x2, y2, treatment, dim, title, onSelect }: RelationshipEdgeProps) {
+export function RelationshipEdge({
+  x1,
+  y1,
+  x2,
+  y2,
+  treatment,
+  dim,
+  title,
+  onSelect,
+}: RelationshipEdgeProps) {
   const color = treatment.emphasis === "threat" ? "var(--signal)" : "var(--ink)";
   const w = treatment.strokeWidth;
 
@@ -33,8 +42,22 @@ export function RelationshipEdge({ x1, y1, x2, y2, treatment, dim, title, onSele
     const off = Math.max(2, w * 0.9);
     shape = (
       <>
-        <line x1={x1 + px * off} y1={y1 + py * off} x2={x2 + px * off} y2={y2 + py * off} stroke={color} strokeWidth={Math.max(1, w * 0.6)} />
-        <line x1={x1 - px * off} y1={y1 - py * off} x2={x2 - px * off} y2={y2 - py * off} stroke={color} strokeWidth={Math.max(1, w * 0.6)} />
+        <line
+          x1={x1 + px * off}
+          y1={y1 + py * off}
+          x2={x2 + px * off}
+          y2={y2 + py * off}
+          stroke={color}
+          strokeWidth={Math.max(1, w * 0.6)}
+        />
+        <line
+          x1={x1 - px * off}
+          y1={y1 - py * off}
+          x2={x2 - px * off}
+          y2={y2 - py * off}
+          stroke={color}
+          strokeWidth={Math.max(1, w * 0.6)}
+        />
       </>
     );
   } else if (treatment.pattern === "barbed") {

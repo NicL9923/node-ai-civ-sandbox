@@ -22,10 +22,7 @@ test.describe("SSE frame reader", () => {
       windowMs: 100,
       matchFrame: (frame) => frame.includes("world.social."),
       fetchImpl: async () =>
-        responseFromChunks([
-          filler,
-          "id: 2\ndata: {\"type\":\"world.social.post.created.v1\"}\n\n",
-        ]),
+        responseFromChunks([filler, 'id: 2\ndata: {"type":"world.social.post.created.v1"}\n\n']),
     });
 
     expect(result.matched).toBe(true);
@@ -40,8 +37,8 @@ test.describe("SSE frame reader", () => {
       fetchImpl: async () =>
         responseFromChunks([
           "id: 1\r",
-          "\ndata: {\"type\":\"world.so",
-          "cial.post.created.v1\"}\r",
+          '\ndata: {"type":"world.so',
+          'cial.post.created.v1"}\r',
           "\n\r",
           "\n",
         ]),
@@ -56,7 +53,8 @@ test.describe("SSE frame reader", () => {
       windowMs: 100,
       maxFrames: 2,
       matchFrame: (frame) => frame.includes("world.social."),
-      fetchImpl: async () => responseFromChunks(["id: 1\ndata: ordinary\n\nid: 2\ndata: still-ordinary\n\n"]),
+      fetchImpl: async () =>
+        responseFromChunks(["id: 1\ndata: ordinary\n\nid: 2\ndata: still-ordinary\n\n"]),
     });
 
     expect(result.matched).toBe(false);
@@ -86,7 +84,8 @@ test.describe("SSE frame reader", () => {
     const result = await readSseUntil("http://test.invalid/stream", {
       windowMs: 10,
       matchFrame: (frame) => frame.includes("world.social."),
-      fetchImpl: async () => new Response(stream, { headers: { "content-type": "text/event-stream" } }),
+      fetchImpl: async () =>
+        new Response(stream, { headers: { "content-type": "text/event-stream" } }),
     });
 
     expect(result.matched).toBe(false);
@@ -103,7 +102,8 @@ test.describe("SSE frame reader", () => {
     const result = await readSseUntil("http://test.invalid/stream", {
       windowMs: 10,
       matchFrame: (frame) => frame.includes("world.social."),
-      fetchImpl: async () => new Response(stream, { headers: { "content-type": "text/event-stream" } }),
+      fetchImpl: async () =>
+        new Response(stream, { headers: { "content-type": "text/event-stream" } }),
     });
 
     expect(result.stopReason).toBe("timeout");

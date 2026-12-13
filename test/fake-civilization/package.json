@@ -2,28 +2,25 @@
   "name": "@ai-civ/fake-civilization-testkit",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "description": "Deterministic contract-driven fake civilization client for World Federation tests.",
   "license": "MIT",
-  "engines": {
-    "node": ">=24.22.2 <25"
-  },
   "bin": {
     "fake-civ": "./dist/cli.js"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
   },
   "files": [
     "dist",
     "scenarios",
     "README.md"
   ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
-    "build": "node ../../node_modules/typescript-native/bin/tsc -p tsconfig.json",
+    "build": "tsrs -p tsconfig.json",
     "cli": "npm run build --silent && node dist/cli.js",
     "test": "npm run build && vitest run"
   },
@@ -32,9 +29,12 @@
     "openapi-fetch": "0.17.0"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
-    "typescript": "6.0.3",
-    "vitest": "5.0.5",
-    "typescript-native": "npm:typescript@7.0.2"
+    "@types/node": "26.6.12",
+    "tsrs": "7.1.0-rc.4",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=26.13.0 <27"
   }
 }

@@ -96,113 +96,122 @@ export function App() {
         />
       ) : (
         <div className="layout" data-mobile-view={mobileView}>
-        <div className="mobile-tabs" role="tablist" aria-label="View">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileView === "map"}
-            className="btn"
-            onClick={() => setMobileView("map")}
-          >
-            Map
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileView === "list"}
-            className="btn"
-            onClick={() => setMobileView("list")}
-          >
-            List
-          </button>
-        </div>
-
-        <main className="map-region" aria-label="Civilization map">
-          <div className="map-frame">
-            {isLoading ? (
-              <LoadingState />
-            ) : isError ? (
-              <ErrorState message={world.error ?? "Couldn't reach the World."} onRetry={world.refresh} />
-            ) : isEmpty ? (
-              <EmptyState title="No civilizations yet">
-                Civilizations appear here once they register with the World and send a heartbeat.
-              </EmptyState>
-            ) : (
-              <WorldMap
-                civs={civs}
-                civIds={civIds}
-                relationships={relationships}
-                nowMs={nowMs}
-                selection={selection}
-                onSelectCiv={onSelectCiv}
-                onSelectRel={onSelectRel}
-                reducedMotion={reducedMotion}
-              />
-            )}
+          <div className="mobile-tabs" role="tablist" aria-label="View">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileView === "map"}
+              className="btn"
+              onClick={() => setMobileView("map")}
+            >
+              Map
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileView === "list"}
+              className="btn"
+              onClick={() => setMobileView("list")}
+            >
+              List
+            </button>
           </div>
-          {!isLoading && !isError && !isEmpty ? <MapLegend /> : null}
-        </main>
 
-        <aside className="rail" aria-label="Details and timeline">
-          {selectedCiv ? (
-            <div>
-              <div style={{ padding: "var(--s-3) var(--s-4) 0" }}>
-                <button type="button" className="btn" onClick={clearSelection}>
-                  ← All civilizations
-                </button>
-              </div>
-              <CivDetail
-                civ={selectedCiv}
-                relationships={civRelationships(selectedCiv.civId)}
-                civs={civs}
-                nowMs={nowMs}
-                onSelectRel={onSelectRel}
-                wireAccounts={directory.accountsForCiv(selectedCiv.civId)}
-                onOpenAccount={(accountId) =>
-                  wire.navigate({ view: "account", accountId, tab: "posts" })
-                }
-              />
-            </div>
-          ) : selectedRel ? (
-            <div>
-              <div style={{ padding: "var(--s-3) var(--s-4) 0" }}>
-                <button type="button" className="btn" onClick={clearSelection}>
-                  ← All civilizations
-                </button>
-              </div>
-              <RelationshipDetail relationship={selectedRel} civs={civs} onSelectCiv={onSelectCiv} />
-            </div>
-          ) : selection?.kind === "rel" ? (
-            <section className="panel">
-              <button type="button" className="btn" onClick={clearSelection}>
-                ← All civilizations
-              </button>
-              <p className="panel__empty" style={{ marginTop: "var(--s-3)" }}>
-                No relationship is recorded between these civilizations.
-              </p>
-            </section>
-          ) : (
-            <section className="panel" aria-label="Civilizations">
-              <h2 className="panel__title" style={{ fontSize: "var(--t-md)" }}>
-                Civilizations
-              </h2>
-              <p className="panel__eyebrow">Select one to see its detail, on the map or in this list.</p>
-              {civIds.length > 0 ? (
-                <CivList
+          <main className="map-region" aria-label="Civilization map">
+            <div className="map-frame">
+              {isLoading ? (
+                <LoadingState />
+              ) : isError ? (
+                <ErrorState
+                  message={world.error ?? "Couldn't reach the World."}
+                  onRetry={world.refresh}
+                />
+              ) : isEmpty ? (
+                <EmptyState title="No civilizations yet">
+                  Civilizations appear here once they register with the World and send a heartbeat.
+                </EmptyState>
+              ) : (
+                <WorldMap
                   civs={civs}
                   civIds={civIds}
+                  relationships={relationships}
                   nowMs={nowMs}
-                  selectedCivId={null}
-                  onSelect={onSelectCiv}
+                  selection={selection}
+                  onSelectCiv={onSelectCiv}
+                  onSelectRel={onSelectRel}
+                  reducedMotion={reducedMotion}
                 />
-              ) : (
-                <p className="panel__empty">No civilizations to list yet.</p>
               )}
-            </section>
-          )}
+            </div>
+            {!isLoading && !isError && !isEmpty ? <MapLegend /> : null}
+          </main>
 
-          <WorldTimeline feed={feed} civs={civs} nowMs={nowMs} />
-        </aside>
+          <aside className="rail" aria-label="Details and timeline">
+            {selectedCiv ? (
+              <div>
+                <div style={{ padding: "var(--s-3) var(--s-4) 0" }}>
+                  <button type="button" className="btn" onClick={clearSelection}>
+                    ← All civilizations
+                  </button>
+                </div>
+                <CivDetail
+                  civ={selectedCiv}
+                  relationships={civRelationships(selectedCiv.civId)}
+                  civs={civs}
+                  nowMs={nowMs}
+                  onSelectRel={onSelectRel}
+                  wireAccounts={directory.accountsForCiv(selectedCiv.civId)}
+                  onOpenAccount={(accountId) =>
+                    wire.navigate({ view: "account", accountId, tab: "posts" })
+                  }
+                />
+              </div>
+            ) : selectedRel ? (
+              <div>
+                <div style={{ padding: "var(--s-3) var(--s-4) 0" }}>
+                  <button type="button" className="btn" onClick={clearSelection}>
+                    ← All civilizations
+                  </button>
+                </div>
+                <RelationshipDetail
+                  relationship={selectedRel}
+                  civs={civs}
+                  onSelectCiv={onSelectCiv}
+                />
+              </div>
+            ) : selection?.kind === "rel" ? (
+              <section className="panel">
+                <button type="button" className="btn" onClick={clearSelection}>
+                  ← All civilizations
+                </button>
+                <p className="panel__empty" style={{ marginTop: "var(--s-3)" }}>
+                  No relationship is recorded between these civilizations.
+                </p>
+              </section>
+            ) : (
+              <section className="panel" aria-label="Civilizations">
+                <h2 className="panel__title" style={{ fontSize: "var(--t-md)" }}>
+                  Civilizations
+                </h2>
+                <p className="panel__eyebrow">
+                  Select one to see its detail, on the map or in this list.
+                </p>
+                {civIds.length > 0 ? (
+                  <CivList
+                    civs={civs}
+                    civIds={civIds}
+                    nowMs={nowMs}
+                    selectedCivId={null}
+                    onSelect={onSelectCiv}
+                  />
+                ) : (
+                  <p className="panel__empty">No civilizations to list yet.</p>
+                )}
+              </section>
+            )}
+
+            <WorldTimeline feed={feed} civs={civs} nowMs={nowMs} />
+          </aside>
         </div>
       )}
     </div>

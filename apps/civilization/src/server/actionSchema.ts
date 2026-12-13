@@ -10,21 +10,27 @@ const voteChoice = z.enum(["yes", "no", "abstain"]);
 const socialText = z
   .string()
   .min(1)
-  .refine((value) => [...value].length <= 280, { message: "text must be at most 280 Unicode code points" })
-  .refine((value) => /\S/u.test(value), { message: "text must contain a non-whitespace character" });
+  .refine((value) => [...value].length <= 280, {
+    message: "text must be at most 280 Unicode code points",
+  })
+  .refine((value) => /\S/u.test(value), {
+    message: "text must contain a non-whitespace character",
+  });
 const revisionList = z.array(z.string().trim().min(1).max(160)).max(1);
-const selfRevision = z.object({
-  principlesToAdd: revisionList.optional(),
-  principlesToRetire: revisionList.optional(),
-  traitsToAdd: revisionList.optional(),
-  traitsToRetire: revisionList.optional(),
-  beliefsToAdd: revisionList.optional(),
-  beliefsToRetire: revisionList.optional(),
-  goalsToAdd: revisionList.optional(),
-  goalsToRetire: revisionList.optional(),
-  memoryToAdd: z.string().trim().min(1).max(800).optional(),
-  rationale: z.string().trim().min(1).max(500).optional()
-}).optional();
+const selfRevision = z
+  .object({
+    principlesToAdd: revisionList.optional(),
+    principlesToRetire: revisionList.optional(),
+    traitsToAdd: revisionList.optional(),
+    traitsToRetire: revisionList.optional(),
+    beliefsToAdd: revisionList.optional(),
+    beliefsToRetire: revisionList.optional(),
+    goalsToAdd: revisionList.optional(),
+    goalsToRetire: revisionList.optional(),
+    memoryToAdd: z.string().trim().min(1).max(800).optional(),
+    rationale: z.string().trim().min(1).max(500).optional(),
+  })
+  .optional();
 
 const governanceParamKey = z.enum([
   "presidentTermTurns",
@@ -36,12 +42,12 @@ const governanceParamKey = z.enum([
   "taxCapPerAction",
   "fineMax",
   "proposalCost",
-  "changeTileCost"
+  "changeTileCost",
 ]);
 
 const policyChange = z.object({
   param: governanceParamKey,
-  value: z.union([z.number(), z.boolean()])
+  value: z.union([z.number(), z.boolean()]),
 });
 
 const lawSpec = z.object({
@@ -49,7 +55,7 @@ const lawSpec = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().min(1).max(600),
   forbiddenAction: z.string().trim().min(1).max(40).optional(),
-  amount: z.number().int().min(0).max(50).optional()
+  amount: z.number().int().min(0).max(50).optional(),
 });
 
 export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("type", [
@@ -58,20 +64,20 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     dx: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
     dy: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("converse"),
     targetAgentId: z.string().min(1),
     message: z.string().min(1).max(800),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("reflect"),
     memory: z.string().min(1).max(800),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("proposeAmendment"),
@@ -82,14 +88,14 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     policyChange: policyChange.optional(),
     enactLaw: lawSpec.optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("vote"),
     proposalId: z.string().min(1),
     choice: voteChoice,
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("changeTile"),
@@ -98,37 +104,37 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     terrain,
     label: z.string().min(1).max(80).optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("gather"),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("transfer"),
     targetAgentId: z.string().min(1),
     amount: z.number().int().min(1).max(1000),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("runForOffice"),
     platform: z.string().trim().min(1).max(400),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("voteForPresident"),
     candidateAgentId: z.string().min(1),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("tax"),
     amount: z.number().int().min(1).max(1000),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("spend"),
@@ -137,7 +143,7 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     y: z.number().int().min(0).optional(),
     amount: z.number().int().min(1).max(1000),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("fine"),
@@ -146,19 +152,19 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     reason: z.string().trim().min(1).max(400),
     violationId: z.string().min(1).optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("pardon"),
     violationId: z.string().min(1),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("decree"),
     law: lawSpec,
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("contactCivilization"),
@@ -166,7 +172,7 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     greeting: z.string().trim().min(1).max(800),
     purpose: z.string().trim().min(1).max(400).optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("messageCivilization"),
@@ -175,14 +181,14 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     subject: z.string().trim().min(1).max(200).optional(),
     inReplyTo: z.string().trim().min(1).max(120).optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("postSocial"),
     text: socialText,
     official: z.boolean().optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("replySocial"),
@@ -190,7 +196,7 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     text: socialText,
     official: z.boolean().optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("likeSocial"),
@@ -198,7 +204,7 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     liked: z.boolean().optional(),
     official: z.boolean().optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("followSocial"),
@@ -206,13 +212,13 @@ export const agentActionSchema: z.ZodType<AgentAction> = z.discriminatedUnion("t
     following: z.boolean().optional(),
     official: z.boolean().optional(),
     rationale,
-    selfRevision
+    selfRevision,
   }),
   z.object({
     type: z.literal("noop"),
     rationale,
-    selfRevision
-  })
+    selfRevision,
+  }),
 ]);
 
 export function parseAgentAction(value: unknown): AgentAction {

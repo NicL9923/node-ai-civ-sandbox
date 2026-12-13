@@ -53,7 +53,10 @@ export class WorldHttpError extends Error {
 }
 
 export class RetryExhaustedError extends Error {
-  constructor(public readonly attempts: number, cause?: unknown) {
+  constructor(
+    public readonly attempts: number,
+    cause?: unknown,
+  ) {
     super(`Transient World request failed after ${attempts} attempts`, { cause });
     this.name = "RetryExhaustedError";
   }
@@ -119,7 +122,10 @@ export class ScriptedTransport implements WorldTransport {
 
   async send(request: Request): Promise<Response> {
     const expectation = this.expectations.shift();
-    if (!expectation) throw new Error(`Unexpected World request ${request.method} ${new URL(request.url).pathname}`);
+    if (!expectation)
+      throw new Error(
+        `Unexpected World request ${request.method} ${new URL(request.url).pathname}`,
+      );
     const url = new URL(request.url);
     const body = await request.clone().text();
     const mismatch =
@@ -141,9 +147,8 @@ export class ScriptedTransport implements WorldTransport {
       headers: redactHeaders(request.headers),
     };
     try {
-      const result = typeof expectation.reply === "function"
-        ? await expectation.reply()
-        : expectation.reply;
+      const result =
+        typeof expectation.reply === "function" ? await expectation.reply() : expectation.reply;
       if (result instanceof Error) throw result;
       entry.status = result.status;
       return result;
@@ -168,10 +173,8 @@ export async function readProblem(response: Response): Promise<ProblemDetails | 
       typeof (parsed as { title?: unknown }).title === "string" &&
       (parsed as { status?: unknown }).status === response.status &&
       typeof (parsed as { code?: unknown }).code === "string" &&
-      (
-        (parsed as { retryable?: unknown }).retryable === undefined ||
-        typeof (parsed as { retryable?: unknown }).retryable === "boolean"
-      )
+      ((parsed as { retryable?: unknown }).retryable === undefined ||
+        typeof (parsed as { retryable?: unknown }).retryable === "boolean")
     ) {
       return parsed as ProblemDetails;
     }
@@ -198,11 +201,7 @@ function retryAfterMilliseconds(
 
 function isRetryableResponse(response: Response, problem: ProblemDetails | undefined): boolean {
   if (response.status === 401 || response.status === 403) return false;
-  return (
-    response.status === 429 ||
-    response.status >= 500 ||
-    problem?.retryable === true
-  );
+  return response.status === 429 || response.status >= 500 || problem?.retryable === true;
 }
 
 export async function sendWithRetry(
@@ -222,10 +221,7 @@ export async function sendWithRetry(
       if (!isRetryableResponse(response, problem)) return response;
       lastError = new WorldHttpError(response.status, problem);
       if (attempt === policy.maxAttempts) break;
-      const fallbackDelay = Math.min(
-        policy.maxDelayMs,
-        policy.initialDelayMs * 2 ** (attempt - 1),
-      );
+      const fallbackDelay = Math.min(policy.maxDelayMs, policy.initialDelayMs * 2 ** (attempt - 1));
       await sleeper.sleep(retryAfterMilliseconds(response, clock, fallbackDelay));
     } catch (error) {
       if (!(error instanceof TransientTransportError)) throw error;

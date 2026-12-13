@@ -2,7 +2,11 @@
 // talk to the federation subsystem, and convenient aliases for the P1 generated contract types.
 // The contract types come straight from @ai-civ/federation-contracts — we never re-declare DTOs.
 import type { components } from "@ai-civ/federation-contracts";
-import type { ForeignAffairsSnapshot, KnownCivilization, SimulationEvent } from "../../shared/types.js";
+import type {
+  ForeignAffairsSnapshot,
+  KnownCivilization,
+  SimulationEvent,
+} from "../../shared/types.js";
 
 export type CloudEvent = components["schemas"]["CloudEvent"];
 export type Command = components["schemas"]["Command"];
@@ -130,7 +134,6 @@ export function compareOutboxFifo(a: OutboxItemDoc, b: OutboxItemDoc): number {
   }
   return a.id.localeCompare(b.id);
 }
-
 
 /** A dedupe record for a processed inbound command. id === `inbox_<dedupeKey>`. */
 export interface InboxItemDoc extends FederationDocBase {

@@ -5,7 +5,13 @@
 import type { FederationConfig } from "../config.js";
 import type { FederationService, AckDecision } from "./federationService.js";
 import type { SocialService } from "./socialService.js";
-import type { CloudEvent, Command, InteractionRequest, OutboxItemDoc, PublicProjection, SocialOutboxPayload } from "./federationTypes.js";
+import type {
+  CloudEvent,
+  InteractionRequest,
+  OutboxItemDoc,
+  PublicProjection,
+  SocialOutboxPayload,
+} from "./federationTypes.js";
 import { compareOutboxFifo } from "./federationTypes.js";
 import { createWorldClient, type WorldClient, type WorldSigner } from "./worldClient.js";
 
@@ -34,7 +40,7 @@ export class FederationConnector {
     poll: false,
     flush: false,
     socialSync: false,
-    socialFeed: false
+    socialFeed: false,
   };
   private stopped = false;
 
@@ -42,12 +48,17 @@ export class FederationConnector {
     private readonly service: FederationService,
     private readonly config: FederationConfig,
     private readonly log: (message: string, error?: unknown) => void = (message, error) =>
-      error ? console.error(`[federation] ${message}`, error) : console.log(`[federation] ${message}`),
-    private readonly social?: SocialService
+      error
+        ? console.error(`[federation] ${message}`, error)
+        : console.log(`[federation] ${message}`),
+    private readonly social?: SocialService,
   ) {
     // Build a signed client immediately when credentials are pre-provisioned; the onboarding flow
     // rebuilds it after registration assigns civId/keyId (see rebuildClient).
-    this.client = createWorldClient(config.apiBaseUrl, this.buildSigner(config.civId, config.keyId));
+    this.client = createWorldClient(
+      config.apiBaseUrl,
+      this.buildSigner(config.civId, config.keyId),
+    );
   }
 
   async start(): Promise<void> {
@@ -69,9 +80,18 @@ export class FederationConnector {
     void this.runLoop("poll", () => this.pollAndAck());
 
     this.timers.push(
-      setInterval(() => void this.runLoop("heartbeat", () => this.heartbeat()), this.config.heartbeatIntervalMs).unref(),
-      setInterval(() => void this.runLoop("poll", () => this.pollAndAck()), this.config.pollIntervalMs).unref(),
-      setInterval(() => void this.runLoop("flush", () => this.flushOutbox()), this.config.outboxIntervalMs).unref()
+      setInterval(
+        () => void this.runLoop("heartbeat", () => this.heartbeat()),
+        this.config.heartbeatIntervalMs,
+      ).unref(),
+      setInterval(
+        () => void this.runLoop("poll", () => this.pollAndAck()),
+        this.config.pollIntervalMs,
+      ).unref(),
+      setInterval(
+        () => void this.runLoop("flush", () => this.flushOutbox()),
+        this.config.outboxIntervalMs,
+      ).unref(),
     );
 
     // World Wire (social) loops are additive and only run when the social sub-feature is enabled.
@@ -79,8 +99,14 @@ export class FederationConnector {
       void this.runLoop("socialSync", () => this.syncSocialAccounts());
       void this.runLoop("socialFeed", () => this.pollSocialFeed());
       this.timers.push(
-        setInterval(() => void this.runLoop("socialSync", () => this.syncSocialAccounts()), this.config.social.syncIntervalMs).unref(),
-        setInterval(() => void this.runLoop("socialFeed", () => this.pollSocialFeed()), this.config.social.feedIntervalMs).unref()
+        setInterval(
+          () => void this.runLoop("socialSync", () => this.syncSocialAccounts()),
+          this.config.social.syncIntervalMs,
+        ).unref(),
+        setInterval(
+          () => void this.runLoop("socialFeed", () => this.pollSocialFeed()),
+          this.config.social.feedIntervalMs,
+        ).unref(),
       );
     }
   }
@@ -107,9 +133,9 @@ export class FederationConnector {
         capabilities: {
           protocolVersion: `${this.config.protocolVersion}.0.0`,
           supportedInteractionKinds: ["contact", "message"],
-          maxEventBatchSize: 1
-        }
-      }
+          maxEventBatchSize: 1,
+        },
+      },
     });
     if (error || !data) {
       throw this.httpError(response, error);
@@ -124,7 +150,10 @@ export class FederationConnector {
       state.commandCursor = data.commandsCursor;
     }
     await this.service.saveState(state);
-    await this.service.recordLocalForeignEvent("foreignRegistered", `Registered with the World as ${data.civId}.`);
+    await this.service.recordLocalForeignEvent(
+      "foreignRegistered",
+      `Registered with the World as ${data.civId}.`,
+    );
     await this.rebuildClient();
   }
 
@@ -136,7 +165,7 @@ export class FederationConnector {
     const projection = await this.service.buildProjection();
     const { error, response } = await this.client.POST("/civilizations/{civId}/heartbeat", {
       params: { path: { civId: state.civId }, header: this.authHeader() },
-      body: { projection, lastProcessedWorldCursor: state.commandCursor ?? null }
+      body: { projection, lastProcessedWorldCursor: state.commandCursor ?? null },
     });
     if (error) {
       throw this.httpError(response, error);
@@ -164,14 +193,16 @@ export class FederationConnector {
 
     for (let page = 0; page < FederationConnector.DIR_MAX_PAGES; page += 1) {
       const { data, error, response } = await this.client.GET("/civilizations", {
-        params: { query: { after, limit: FederationConnector.DIR_PAGE_LIMIT } }
+        params: { query: { after, limit: FederationConnector.DIR_PAGE_LIMIT } },
       });
       if (error || !data) {
         throw this.httpError(response, error);
       }
       all.push(...data.items);
       if (all.length > FederationConnector.DIR_MAX_ITEMS) {
-        this.log(`directory refresh exceeded ${FederationConnector.DIR_MAX_ITEMS} items; preserving cache`);
+        this.log(
+          `directory refresh exceeded ${FederationConnector.DIR_MAX_ITEMS} items; preserving cache`,
+        );
         return;
       }
       const next = data.nextCursor ?? undefined;
@@ -187,7 +218,9 @@ export class FederationConnector {
       seenCursors.add(next);
       after = next;
     }
-    this.log(`directory refresh hit the ${FederationConnector.DIR_MAX_PAGES}-page cap; preserving cache`);
+    this.log(
+      `directory refresh hit the ${FederationConnector.DIR_MAX_PAGES}-page cap; preserving cache`,
+    );
   }
 
   async pollAndAck(): Promise<void> {
@@ -199,8 +232,8 @@ export class FederationConnector {
       params: {
         path: { civId: state.civId },
         query: { after: state.commandCursor ?? undefined, limit: PULL_PAGE_LIMIT },
-        header: this.authHeader()
-      }
+        header: this.authHeader(),
+      },
     });
     if (error || !data) {
       throw this.httpError(response, error);
@@ -223,10 +256,13 @@ export class FederationConnector {
   }
 
   private async ackCommand(civId: string, commandId: string, decision: AckDecision): Promise<void> {
-    const { error, response } = await this.client.POST("/civilizations/{civId}/commands/{commandId}/ack", {
-      params: { path: { civId, commandId }, header: this.idemHeader(`ack:${commandId}`) },
-      body: { status: decision.status, detail: decision.detail }
-    });
+    const { error, response } = await this.client.POST(
+      "/civilizations/{civId}/commands/{commandId}/ack",
+      {
+        params: { path: { civId, commandId }, header: this.idemHeader(`ack:${commandId}`) },
+        body: { status: decision.status, detail: decision.detail },
+      },
+    );
     if (error) {
       throw this.httpError(response, error);
     }
@@ -278,7 +314,10 @@ export class FederationConnector {
         if (this.isRetryable(error)) {
           // Honor a bounded 429 Retry-After when the World advertised one; otherwise use normal backoff.
           const retryAfterMs = this.retryAfterMsOf(error);
-          item.nextAttemptAt = retryAfterMs !== undefined ? this.retryAfterAt(retryAfterMs) : this.backoffAt(item.attempts);
+          item.nextAttemptAt =
+            retryAfterMs !== undefined
+              ? this.retryAfterAt(retryAfterMs)
+              : this.backoffAt(item.attempts);
           // Retryable failure: the older intent is still live, so hold newer same-key intents this cycle.
           if (key) {
             blockedKeys.add(key);
@@ -300,7 +339,7 @@ export class FederationConnector {
     }
     const { error, response } = await this.client.POST("/civilizations/{civId}/events/batch", {
       params: { path: { civId: state.civId }, header: this.idemHeader(item.idempotencyKey) },
-      body: { events: [item.payload as CloudEvent] }
+      body: { events: [item.payload as CloudEvent] },
     });
     if (error) {
       throw this.httpError(response, error);
@@ -310,7 +349,7 @@ export class FederationConnector {
   private async sendInteraction(item: OutboxItemDoc): Promise<void> {
     const { data, error, response } = await this.client.POST("/interactions", {
       params: { header: this.idemHeader(item.idempotencyKey) },
-      body: item.payload as InteractionRequest
+      body: item.payload as InteractionRequest,
     });
     if (error) {
       throw this.httpError(response, error);
@@ -333,8 +372,8 @@ export class FederationConnector {
           authorAccountId: payload.authorAccountId,
           text: payload.text,
           parentPostId: payload.parentPostId,
-          authorization: payload.authorization
-        }
+          authorization: payload.authorization,
+        },
       });
       if (error) {
         throw this.httpError(response, error);
@@ -342,27 +381,40 @@ export class FederationConnector {
       return;
     }
     if (payload.op === "like") {
-      const { error, response } = await this.client.PUT("/social/posts/{postId}/likes/{accountId}", {
-        params: { path: { postId: payload.postId, accountId: payload.accountId }, header: this.idemHeader(item.idempotencyKey) },
-        body: { liked: payload.liked, authorization: payload.authorization }
-      });
+      const { error, response } = await this.client.PUT(
+        "/social/posts/{postId}/likes/{accountId}",
+        {
+          params: {
+            path: { postId: payload.postId, accountId: payload.accountId },
+            header: this.idemHeader(item.idempotencyKey),
+          },
+          body: { liked: payload.liked, authorization: payload.authorization },
+        },
+      );
       if (error) {
         throw this.httpError(response, error);
       }
       return;
     }
     // follow
-    const { error, response } = await this.client.PUT("/social/accounts/{accountId}/following/{targetAccountId}", {
-      params: {
-        path: { accountId: payload.followerAccountId, targetAccountId: payload.targetAccountId },
-        header: this.idemHeader(item.idempotencyKey)
+    const { error, response } = await this.client.PUT(
+      "/social/accounts/{accountId}/following/{targetAccountId}",
+      {
+        params: {
+          path: { accountId: payload.followerAccountId, targetAccountId: payload.targetAccountId },
+          header: this.idemHeader(item.idempotencyKey),
+        },
+        body: { following: payload.following, authorization: payload.authorization },
       },
-      body: { following: payload.following, authorization: payload.authorization }
-    });
+    );
     if (error) {
       throw this.httpError(response, error);
     }
-    await this.social.recordFollowResult(payload.followerAccountId, payload.targetAccountId, payload.following);
+    await this.social.recordFollowResult(
+      payload.followerAccountId,
+      payload.targetAccountId,
+      payload.following,
+    );
   }
 
   /**
@@ -379,7 +431,7 @@ export class FederationConnector {
     }
     const { data, error, response } = await this.client.POST("/social/accounts/sync", {
       params: { header: this.idemHeader(this.social.syncIdempotencyKey(plan.fingerprint)) },
-      body: plan.request
+      body: plan.request,
     });
     if (error || !data) {
       throw this.httpError(response, error);
@@ -394,7 +446,7 @@ export class FederationConnector {
       return;
     }
     const { data, error, response } = await this.client.GET("/social/feed", {
-      params: { query: { limit: this.config.social.feedLimit } }
+      params: { query: { limit: this.config.social.feedLimit } },
     });
     if (error || !data) {
       throw this.httpError(response, error);
@@ -406,12 +458,20 @@ export class FederationConnector {
 
   private async rebuildClient(): Promise<void> {
     const state = await this.service.getState();
-    this.client = createWorldClient(this.config.apiBaseUrl, this.buildSigner(state.civId, state.keyId));
+    this.client = createWorldClient(
+      this.config.apiBaseUrl,
+      this.buildSigner(state.civId, state.keyId),
+    );
   }
 
   private buildSigner(civId?: string, keyId?: string): WorldSigner | undefined {
     if (civId && keyId && this.config.hmacSecret) {
-      return { civId, keyId, secret: this.config.hmacSecret, protocolVersion: this.config.protocolVersion };
+      return {
+        civId,
+        keyId,
+        secret: this.config.hmacSecret,
+        protocolVersion: this.config.protocolVersion,
+      };
     }
     return undefined;
   }
@@ -447,7 +507,7 @@ export class FederationConnector {
       "X-Key-Id": "",
       "X-Timestamp": "",
       "X-Nonce": "",
-      "X-Signature": ""
+      "X-Signature": "",
     };
   }
 
@@ -472,7 +532,12 @@ export class FederationConnector {
   }
 
   private isRetryable(error: unknown): boolean {
-    return !(typeof error === "object" && error !== null && "retryable" in error && (error as ClassifiedError).retryable === false);
+    return !(
+      typeof error === "object" &&
+      error !== null &&
+      "retryable" in error &&
+      (error as ClassifiedError).retryable === false
+    );
   }
 
   private permanentError(message: string): ClassifiedError {
@@ -485,7 +550,9 @@ export class FederationConnector {
   private httpError(response: Response | undefined, error: unknown): ClassifiedError {
     const status = response?.status;
     const detail = this.problemDetail(error);
-    const err = new Error(`World call failed${status ? ` (HTTP ${status})` : ""}${detail ? `: ${detail}` : ""}`) as ClassifiedError;
+    const err = new Error(
+      `World call failed${status ? ` (HTTP ${status})` : ""}${detail ? `: ${detail}` : ""}`,
+    ) as ClassifiedError;
     err.status = status;
     err.retryable = status === undefined || status === 429 || status >= 500;
     if (status === 429) {

@@ -11,9 +11,10 @@ export function rfc3986Encode(value: string): string {
   let out = "";
   for (const byte of Buffer.from(value, "utf8")) {
     const ch = String.fromCharCode(byte);
-    out += byte < 128 && UNRESERVED.test(ch)
-      ? ch
-      : "%" + byte.toString(16).toUpperCase().padStart(2, "0");
+    out +=
+      byte < 128 && UNRESERVED.test(ch)
+        ? ch
+        : "%" + byte.toString(16).toUpperCase().padStart(2, "0");
   }
   return out;
 }

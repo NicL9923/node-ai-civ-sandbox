@@ -21,7 +21,7 @@ function federationConfig(overrides: Partial<FederationConfig> = {}): Federation
     pollIntervalMs: 10_000,
     outboxIntervalMs: 5_000,
     social: defaultSocialConfig({ enabled: false }),
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -34,7 +34,7 @@ function seedSimulation(): Simulation {
     createdAt: now,
     updatedAt: now,
     governance: { treasury: 0, params: {} as never, laws: [], violations: [] },
-    config: {} as never
+    config: {} as never,
   };
 }
 
@@ -54,8 +54,13 @@ function contactCommand(overrides: Partial<Command> = {}): Command {
     datacontenttype: "application/json",
     commandid: "cmd1",
     idempotencykey: "idem-1",
-    data: { interactionId: "int1", fromCiv: "civ_b", fromDisplayName: "Civ B", greeting: "Greetings" },
-    ...overrides
+    data: {
+      interactionId: "int1",
+      fromCiv: "civ_b",
+      fromDisplayName: "Civ B",
+      greeting: "Greetings",
+    },
+    ...overrides,
   } as Command;
 }
 
@@ -76,7 +81,7 @@ describe("FederationService", () => {
       target: "civ_b",
       authorityDecision: { mode: "president", ref: "term-1" },
       publicNarrative: "President opened contact.",
-      payload: { greeting: "hello" }
+      payload: { greeting: "hello" },
     };
     await service.submitInteraction(input);
     await service.submitInteraction(input);
@@ -90,12 +95,19 @@ describe("FederationService", () => {
   it("exports only allowlisted events as CloudEvents", async () => {
     const { store, service } = await newService();
     const base = { simulationId: SIM_ID, turn: 7, createdAt: new Date(0).toISOString() };
-    await service.exportLocalEvent({ id: "e1", type: "lawEnacted", message: "Law enacted", ...base });
+    await service.exportLocalEvent({
+      id: "e1",
+      type: "lawEnacted",
+      message: "Law enacted",
+      ...base,
+    });
     await service.exportLocalEvent({ id: "e2", type: "conversation", message: "chatter", ...base });
     const outbox = await store.listOutbox(SIM_ID);
     expect(outbox).toHaveLength(1);
     expect(outbox[0]?.itemKind).toBe("event");
-    expect((outbox[0]?.payload as { type: string }).type).toBe("civ.governance.law_enacted.v1");
+    expect((outbox[0]?.payload as { type: string } | undefined)?.type).toBe(
+      "civ.governance.law_enacted.v1",
+    );
   });
 
   it("applies an inbound contact command idempotently and updates the directory", async () => {
@@ -119,7 +131,11 @@ describe("FederationService", () => {
   it("rejects an unknown command type with a stable reason and does not crash", async () => {
     const { service } = await newService();
     const decision = await service.applyInboundCommand(
-      contactCommand({ type: "world.civilization.trade.v1", commandid: "cmd2", idempotencykey: "idem-2" })
+      contactCommand({
+        type: "world.civilization.trade.v1",
+        commandid: "cmd2",
+        idempotencykey: "idem-2",
+      }),
     );
     expect(decision.status).toBe("rejected");
     expect(decision.detail).toBe("unsupported_command_type");

@@ -20,7 +20,11 @@ describe("PostCard", () => {
   });
 
   it("marks an official account with TEXT, not color alone", () => {
-    const post = makePost({ author: makeSummary({ actor: { civId: "civ_alpha", kind: "official", displayName: "President" } }) });
+    const post = makePost({
+      author: makeSummary({
+        actor: { civId: "civ_alpha", kind: "official", displayName: "President" },
+      }),
+    });
     render(<PostCard post={post} actions={actions()} nowMs={NOW} />);
     // The kind is encoded as readable text so it survives greyscale / screen readers.
     expect(screen.getByText("Official")).toBeInTheDocument();
@@ -45,7 +49,12 @@ describe("PostCard", () => {
   });
 
   it("renders a tombstone as a clear text-free withdrawal, keeping the entry in place", () => {
-    const post = makePost({ status: "tombstoned", text: null, replyCount: 1, tombstonedAt: "2026-07-13T12:00:00Z" });
+    const post = makePost({
+      status: "tombstoned",
+      text: null,
+      replyCount: 1,
+      tombstonedAt: "2026-07-13T12:00:00Z",
+    });
     render(<PostCard post={post} actions={actions()} nowMs={NOW} />);
     expect(screen.getByText(/withdrawn by its author/i)).toBeInTheDocument();
     expect(screen.getByText(/1 reply/)).toBeInTheDocument(); // counts preserved

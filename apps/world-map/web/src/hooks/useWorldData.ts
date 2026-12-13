@@ -57,7 +57,11 @@ function buildSnapshot(civList: Civilization[], relList: Relationship[]): Snapsh
   for (const c of civList) civs.set(c.civId, c);
 
   const civIds = [...civs.values()]
-    .sort((a, b) => (a.displayName ?? a.civId).localeCompare(b.displayName ?? b.civId) || a.civId.localeCompare(b.civId))
+    .sort(
+      (a, b) =>
+        (a.displayName ?? a.civId).localeCompare(b.displayName ?? b.civId) ||
+        a.civId.localeCompare(b.civId),
+    )
     .map((c) => c.civId);
 
   const relationships = new Map<string, Relationship>();
@@ -102,7 +106,7 @@ export function useWorldData(baseUrl?: string, pollMs = DEFAULT_POLL_MS): WorldD
         setStatus("ready");
         setError(null);
         setLoaded(true);
-      } catch (err) {
+      } catch {
         if (controller.signal.aborted || id !== requestId.current) return;
         // Keep the last good snapshot on a background failure; only hard-fail the first load.
         setError("Couldn't reach the World. Retrying automatically.");

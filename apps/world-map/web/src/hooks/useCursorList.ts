@@ -151,10 +151,17 @@ export function useCursorList<T>(params: {
         if (gen !== genRef.current) return;
         const step = nextCursor(seenCursorsRef.current, undefined, page.nextCursor);
         nextCursorRef.current = step.done ? undefined : step.cursor;
-        dispatch({ type: "first", items: page.items, serverHasMore: !step.done, getId: getIdRef.current, cap });
+        dispatch({
+          type: "first",
+          items: page.items,
+          serverHasMore: !step.done,
+          getId: getIdRef.current,
+          cap,
+        });
       })
       .catch((err) => {
-        if (gen !== genRef.current || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (gen !== genRef.current || (err instanceof DOMException && err.name === "AbortError"))
+          return;
         dispatch({ type: "error", message: "Couldn't load from World Wire.", first: true });
       })
       .finally(() => {
@@ -187,10 +194,17 @@ export function useCursorList<T>(params: {
         if (gen !== genRef.current) return;
         const step = nextCursor(seenCursorsRef.current, cursor, page.nextCursor);
         nextCursorRef.current = step.done ? undefined : step.cursor;
-        dispatch({ type: "more", items: page.items, serverHasMore: !step.done, getId: getIdRef.current, cap });
+        dispatch({
+          type: "more",
+          items: page.items,
+          serverHasMore: !step.done,
+          getId: getIdRef.current,
+          cap,
+        });
       })
       .catch((err) => {
-        if (gen !== genRef.current || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (gen !== genRef.current || (err instanceof DOMException && err.name === "AbortError"))
+          return;
         dispatch({ type: "error", message: "Couldn't load more from World Wire.", first: false });
       })
       .finally(() => {

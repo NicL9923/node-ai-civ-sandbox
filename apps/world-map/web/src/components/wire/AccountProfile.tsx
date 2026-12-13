@@ -34,12 +34,23 @@ const TAB_LABEL: Record<WireTab, string> = {
  * eventually-consistent follower/following/post counts, over a tabbed view of the account's posts,
  * followers, following, and its (viewable) following feed. No follow or other mutation controls.
  */
-export function AccountProfile({ accountId, tab, onSelectTab, directory, actions, nowMs, baseUrl }: AccountProfileProps) {
+export function AccountProfile({
+  accountId,
+  tab,
+  onSelectTab,
+  directory,
+  actions,
+  nowMs,
+  baseUrl,
+}: AccountProfileProps) {
   const { account, status, error, reload } = useAccount(accountId, baseUrl);
   const list = useAccountTab(accountId, tab, baseUrl);
 
   useEffect(() => {
-    if (account) directory.record([{ accountId: account.accountId, actor: account.actor, status: account.status }]);
+    if (account)
+      directory.record([
+        { accountId: account.accountId, actor: account.actor, status: account.status },
+      ]);
   }, [account, directory]);
 
   useEffect(() => {
@@ -50,7 +61,12 @@ export function AccountProfile({ accountId, tab, onSelectTab, directory, actions
     }
   }, [list.items, tab, directory]);
 
-  if (status === "loading") return <div className="wire-panel"><LoadingState label="Loading account…" /></div>;
+  if (status === "loading")
+    return (
+      <div className="wire-panel">
+        <LoadingState label="Loading account…" />
+      </div>
+    );
   if (status === "error" || !account) {
     return (
       <div className="wire-panel">
@@ -76,7 +92,11 @@ export function AccountProfile({ accountId, tab, onSelectTab, directory, actions
           {affiliation ? (
             <>
               {" · "}
-              <button type="button" className="btn-link" onClick={() => actions.selectCiv(affiliation.civId)}>
+              <button
+                type="button"
+                className="btn-link"
+                onClick={() => actions.selectCiv(affiliation.civId)}
+              >
                 of <span className="mono">{affiliation.civId}</span> →
               </button>
             </>
@@ -120,7 +140,13 @@ export function AccountProfile({ accountId, tab, onSelectTab, directory, actions
           </p>
         ) : null}
         {isPostTab(tab) ? (
-          <PostTabPanel list={list.items as SocialPost[]} listState={list} actions={actions} nowMs={nowMs} tab={tab} />
+          <PostTabPanel
+            list={list.items as SocialPost[]}
+            listState={list}
+            actions={actions}
+            nowMs={nowMs}
+            tab={tab}
+          />
         ) : (
           <AccountList
             list={list as unknown as CursorListState<SocialAccountSummary>}
@@ -148,14 +174,24 @@ function PostTabPanel({
   tab,
 }: {
   list: SocialPost[];
-  listState: { status: string; error: string | null; hasMore: boolean; loadingMore: boolean; loadMore: () => void; reload: () => void };
+  listState: {
+    status: string;
+    error: string | null;
+    hasMore: boolean;
+    loadingMore: boolean;
+    loadMore: () => void;
+    reload: () => void;
+  };
   actions: WireActions;
   nowMs: number;
   tab: WireTab;
 }) {
-  if (listState.status === "loading" && list.length === 0) return <LoadingState label="Loading posts…" />;
+  if (listState.status === "loading" && list.length === 0)
+    return <LoadingState label="Loading posts…" />;
   if (listState.status === "error" && list.length === 0) {
-    return <ErrorState message={listState.error ?? "Couldn't load posts."} onRetry={listState.reload} />;
+    return (
+      <ErrorState message={listState.error ?? "Couldn't load posts."} onRetry={listState.reload} />
+    );
   }
   if (list.length === 0) {
     return (
@@ -168,13 +204,23 @@ function PostTabPanel({
   }
   return (
     <>
-      <div className="wire-list" role="feed" aria-busy={listState.loadingMore} aria-label="Posts, newest first">
+      <div
+        className="wire-list"
+        role="feed"
+        aria-busy={listState.loadingMore}
+        aria-label="Posts, newest first"
+      >
         {list.map((post) => (
           <PostCard key={post.postId} post={post} actions={actions} nowMs={nowMs} />
         ))}
       </div>
       {listState.hasMore ? (
-        <button type="button" className="btn btn--block" onClick={listState.loadMore} disabled={listState.loadingMore}>
+        <button
+          type="button"
+          className="btn btn--block"
+          onClick={listState.loadMore}
+          disabled={listState.loadingMore}
+        >
           {listState.loadingMore ? "Loading…" : "Load older posts"}
         </button>
       ) : null}

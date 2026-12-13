@@ -30,9 +30,7 @@ All output is JSON. No command prompts.`;
 class UsageError extends Error {}
 
 function cliInput(values: Record<string, string | boolean | undefined>): ConfigInput {
-  return {
-    ...(typeof values["world-url"] === "string" ? { worldBaseUrl: values["world-url"] } : {}),
-  };
+  return typeof values["world-url"] === "string" ? { worldBaseUrl: values["world-url"] } : {};
 }
 
 export function errorCode(error: unknown): number {
@@ -42,23 +40,28 @@ export function errorCode(error: unknown): number {
     (error instanceof TypeError &&
       "code" in error &&
       String((error as { code?: unknown }).code).startsWith("ERR_PARSE_ARGS"))
-  ) return 2;
+  )
+    return 2;
   if (error instanceof WorldHttpError && error.status >= 400 && error.status < 500) return 3;
   if (error instanceof RetryExhaustedError) return 4;
   if (
-    error instanceof ScenarioAssertionError
-    || error instanceof ScenarioDefinitionError
-    || error instanceof ScenarioHostControlError
-  ) return 5;
+    error instanceof ScenarioAssertionError ||
+    error instanceof ScenarioDefinitionError ||
+    error instanceof ScenarioHostControlError
+  )
+    return 5;
   return 1;
 }
 
 function diagnostic(error: unknown): string {
-  if (error instanceof Error) return error.message.replace(/(secret|token|password)=[^ ]+/gi, "$1=[REDACTED]");
+  if (error instanceof Error)
+    return error.message.replace(/(secret|token|password)=[^ ]+/gi, "$1=[REDACTED]");
   return "Unexpected fake-civ failure";
 }
 
-async function configFrom(values: Record<string, string | boolean | undefined>): Promise<FakeCivilizationConfig> {
+async function configFrom(
+  values: Record<string, string | boolean | undefined>,
+): Promise<FakeCivilizationConfig> {
   const file = typeof values.config === "string" ? await readConfigFile(values.config) : {};
   return resolveConfig(file, environmentConfig(), cliInput(values));
 }
@@ -83,36 +86,48 @@ async function run(): Promise<unknown> {
   }
   if (command === "scenario") {
     if (!scenarioPath) throw new UsageError("scenario requires a fixture file\n" + usage);
-    const file = typeof parsed.values.config === "string" ? await readConfigFile(parsed.values.config) : {};
+    const file =
+      typeof parsed.values.config === "string" ? await readConfigFile(parsed.values.config) : {};
     const environment = environmentConfig();
-    const config = resolveConfig({
-      ...file,
-      alias: file.alias ?? environment.alias ?? "scenario",
-      displayName: file.displayName ?? environment.displayName ?? "Scenario actor",
-    }, environment, cliInput(parsed.values));
+    const config = resolveConfig(
+      {
+        ...file,
+        alias: file.alias ?? environment.alias ?? "scenario",
+        displayName: file.displayName ?? environment.displayName ?? "Scenario actor",
+      },
+      environment,
+      cliInput(parsed.values),
+    );
     const scenario = await loadScenario(scenarioPath);
     const result = await runScenario(scenario, {
-      createActor: (name, actor) => new FakeCivilization({
-        ...config,
-        alias: name,
-        displayName: actor.displayName,
-        capabilities: actor.capabilities,
-        hmacSecret: process.env[`FAKE_CIV_SECRET_${actor.credentialRef.toUpperCase()}`] ?? config.hmacSecret,
-        onboardingToken: process.env[`FAKE_CIV_ONBOARDING_TOKEN_${actor.credentialRef.toUpperCase()}`] ?? config.onboardingToken,
-      }),
+      createActor: (name, actor) =>
+        new FakeCivilization({
+          ...config,
+          alias: name,
+          displayName: actor.displayName,
+          capabilities: actor.capabilities,
+          hmacSecret:
+            process.env[`FAKE_CIV_SECRET_${actor.credentialRef.toUpperCase()}`] ??
+            config.hmacSecret,
+          onboardingToken:
+            process.env[`FAKE_CIV_ONBOARDING_TOKEN_${actor.credentialRef.toUpperCase()}`] ??
+            config.onboardingToken,
+        }),
     });
     return { command, name: result.name, completedSteps: result.completedSteps };
   }
   const config = await configFrom(parsed.values);
-  const statePath = typeof parsed.values.state === "string" ? parsed.values.state : ".fake-civ-state.json";
+  const statePath =
+    typeof parsed.values.state === "string" ? parsed.values.state : ".fake-civ-state.json";
   const state = existsSync(statePath) ? await loadState(statePath) : undefined;
   const civilization = new FakeCivilization(config, { state });
   try {
-    const result = command === "register"
-      ? await civilization.register()
-      : command === "heartbeat"
-        ? await civilization.heartbeat()
-        : await civilization.sync();
+    const result =
+      command === "register"
+        ? await civilization.register()
+        : command === "heartbeat"
+          ? await civilization.heartbeat()
+          : await civilization.sync();
     return { command, result, state: civilization.state };
   } finally {
     await saveState(statePath, civilization.state);

@@ -13,13 +13,17 @@ import { WorldHttpError } from "../transport.js";
 
 function pointer(root: unknown, expression: string): unknown {
   if (expression === "") return root;
-  if (!expression.startsWith("/")) throw new ScenarioAssertionError("Assertions require an absolute JSON Pointer");
-  return expression.slice(1).split("/").reduce<unknown>((value, segment) => {
-    if (value === null || typeof value !== "object") return undefined;
-    const decoded = segment.replace(/~1/g, "/").replace(/~0/g, "~");
-    if (!Object.hasOwn(value, decoded)) return undefined;
-    return (value as Record<string, unknown>)[decoded];
-  }, root);
+  if (!expression.startsWith("/"))
+    throw new ScenarioAssertionError("Assertions require an absolute JSON Pointer");
+  return expression
+    .slice(1)
+    .split("/")
+    .reduce<unknown>((value, segment) => {
+      if (value === null || typeof value !== "object") return undefined;
+      const decoded = segment.replace(/~1/g, "/").replace(/~0/g, "~");
+      if (!Object.hasOwn(value, decoded)) return undefined;
+      return (value as Record<string, unknown>)[decoded];
+    }, root);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -27,11 +31,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function resolveInput<T>(input: ScenarioInput<T>, values: Record<string, unknown>): T {
-  if (
-    isRecord(input)
-    && Object.keys(input).length === 1
-    && typeof input.valueFrom === "string"
-  ) {
+  if (isRecord(input) && Object.keys(input).length === 1 && typeof input.valueFrom === "string") {
     const resolved = pointer(values, input.valueFrom);
     if (resolved === undefined) {
       throw new ScenarioAssertionError(`Value reference ${input.valueFrom} did not resolve`);
@@ -53,7 +53,10 @@ function primitive(value: unknown): value is string | number | boolean | null {
   return value === null || ["string", "number", "boolean"].includes(typeof value);
 }
 
-function assertStep(step: Extract<ScenarioStep, { op: "assert" }>, values: Record<string, unknown>): void {
+function assertStep(
+  step: Extract<ScenarioStep, { op: "assert" }>,
+  values: Record<string, unknown>,
+): void {
   const actual = pointer(values, step.actual);
   if (step.exists !== undefined) {
     const exists = actual !== undefined;
@@ -63,28 +66,41 @@ function assertStep(step: Extract<ScenarioStep, { op: "assert" }>, values: Recor
     if (!step.exists) return;
   }
   if (!primitive(actual) && !Array.isArray(actual)) {
-    throw new ScenarioAssertionError(`Assertion ${step.actual} did not resolve to a primitive or array`);
+    throw new ScenarioAssertionError(
+      `Assertion ${step.actual} did not resolve to a primitive or array`,
+    );
   }
   const expectedEquals = step.equals === undefined ? undefined : resolveInput(step.equals, values);
   if (step.equals !== undefined && actual !== expectedEquals) {
-    throw new ScenarioAssertionError(`Expected ${step.actual} to equal ${JSON.stringify(expectedEquals)}`);
+    throw new ScenarioAssertionError(
+      `Expected ${step.actual} to equal ${JSON.stringify(expectedEquals)}`,
+    );
   }
   if (step.contains !== undefined) {
     const expectedContains = resolveInput(step.contains, values);
-    const contains = typeof actual === "string"
-      ? actual.includes(String(expectedContains))
-      : Array.isArray(actual)
-        ? actual.includes(expectedContains)
-        : false;
-    if (!contains) throw new ScenarioAssertionError(`Expected ${step.actual} to contain ${JSON.stringify(expectedContains)}`);
+    const contains =
+      typeof actual === "string"
+        ? actual.includes(String(expectedContains))
+        : Array.isArray(actual)
+          ? actual.includes(expectedContains)
+          : false;
+    if (!contains)
+      throw new ScenarioAssertionError(
+        `Expected ${step.actual} to contain ${JSON.stringify(expectedContains)}`,
+      );
   }
 }
 
-function expectValues(actual: unknown, expected: Record<string, string | number | boolean | null>): void {
+function expectValues(
+  actual: unknown,
+  expected: Record<string, string | number | boolean | null>,
+): void {
   for (const [name, value] of Object.entries(expected)) {
     const escaped = name.replace(/~/g, "~0").replace(/\//g, "~1");
     if (pointer(actual, `/${escaped}`) !== value) {
-      throw new ScenarioAssertionError(`Expected operation result ${name} to equal ${JSON.stringify(value)}`);
+      throw new ScenarioAssertionError(
+        `Expected operation result ${name} to equal ${JSON.stringify(value)}`,
+      );
     }
   }
 }
@@ -99,20 +115,33 @@ function errorResult(error: unknown): { status?: number; code?: string } {
   };
 }
 
-function assertExpectedError(expected: ExpectedScenarioError, error: unknown): Record<string, unknown> {
+function assertExpectedError(
+  expected: ExpectedScenarioError,
+  error: unknown,
+): Record<string, unknown> {
   const actual = errorResult(error);
   if (expected.status !== undefined && actual.status !== expected.status) {
-    throw new ScenarioAssertionError(`Expected error status ${expected.status}, received ${String(actual.status)}`);
+    throw new ScenarioAssertionError(
+      `Expected error status ${expected.status}, received ${String(actual.status)}`,
+    );
   }
   if (expected.code !== undefined && actual.code !== expected.code) {
-    throw new ScenarioAssertionError(`Expected error code ${expected.code}, received ${String(actual.code)}`);
+    throw new ScenarioAssertionError(
+      `Expected error code ${expected.code}, received ${String(actual.code)}`,
+    );
   }
   return actual;
 }
 
-export async function runScenario(scenario: Scenario, options: ScenarioRunOptions): Promise<ScenarioResult> {
+export async function runScenario(
+  scenario: Scenario,
+  options: ScenarioRunOptions,
+): Promise<ScenarioResult> {
   const actors = Object.fromEntries(
-    Object.entries(scenario.actors).map(([name, actor]) => [name, options.createActor(name, actor)]),
+    Object.entries(scenario.actors).map(([name, actor]) => [
+      name,
+      options.createActor(name, actor),
+    ]),
   );
   const values: Record<string, unknown> = {};
   const replayableSteps = new Map<string, ReplayableScenarioStep>();
@@ -222,7 +251,8 @@ export async function runScenario(scenario: Scenario, options: ScenarioRunOption
   ): Promise<unknown> => {
     try {
       const result = await execute(step);
-      if (expected) throw new ScenarioAssertionError("Expected operation to fail, but it succeeded");
+      if (expected)
+        throw new ScenarioAssertionError("Expected operation to fail, but it succeeded");
       return result;
     } catch (error) {
       if (!expected || error instanceof ScenarioAssertionError) throw error;

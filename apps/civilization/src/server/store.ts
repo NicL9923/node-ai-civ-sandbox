@@ -1,4 +1,10 @@
-import { BulkOperationType, CosmosClient, type Container, type OperationInput, type SqlQuerySpec } from "@azure/cosmos";
+import {
+  BulkOperationType,
+  CosmosClient,
+  type Container,
+  type OperationInput,
+  type SqlQuerySpec,
+} from "@azure/cosmos";
 import { DefaultAzureCredential } from "@azure/identity";
 import type {
   AgentProfile,
@@ -6,7 +12,7 @@ import type {
   ConstitutionVersion,
   Simulation,
   SimulationEvent,
-  Tile
+  Tile,
 } from "../shared/types.js";
 import type { AppConfig } from "./config.js";
 import {
@@ -17,7 +23,7 @@ import {
   type InboxItemDoc,
   type OutboxItemDoc,
   type OutboxStatus,
-  type SocialStateDoc
+  type SocialStateDoc,
 } from "./world/federationTypes.js";
 
 export interface SimulationStore {
@@ -194,7 +200,11 @@ class CosmosContainerStore<T extends CosmosDocument> {
    */
   async batchUpsert(items: T[], partitionKey: string): Promise<void> {
     const operations = items.map(
-      (item) => ({ operationType: BulkOperationType.Upsert, resourceBody: item }) as unknown as OperationInput
+      (item) =>
+        ({
+          operationType: BulkOperationType.Upsert,
+          resourceBody: item,
+        }) as unknown as OperationInput,
     );
     await this.container.items.batch(operations, partitionKey);
   }
@@ -207,7 +217,7 @@ class CosmosContainerStore<T extends CosmosDocument> {
     const { resources } = await this.container.items
       .query<T>({
         query: "SELECT * FROM c WHERE c.simulationId = @simulationId",
-        parameters: [{ name: "@simulationId", value: simulationId }]
+        parameters: [{ name: "@simulationId", value: simulationId }],
       })
       .fetchAll();
     return resources;
@@ -238,19 +248,23 @@ export class CosmosSimulationStore implements SimulationStore {
   private readonly constitutions: CosmosContainerStore<ConstitutionVersion>;
   private readonly proposals: CosmosContainerStore<AmendmentProposal>;
   private readonly events: CosmosContainerStore<SimulationEvent>;
-  private readonly federation: CosmosContainerStore<FederationStateDoc | OutboxItemDoc | InboxItemDoc | SocialStateDoc>;
+  private readonly federation: CosmosContainerStore<
+    FederationStateDoc | OutboxItemDoc | InboxItemDoc | SocialStateDoc
+  >;
 
   constructor(client: CosmosClient, databaseId: string) {
     const database = client.database(databaseId);
     this.simulations = new CosmosContainerStore<Simulation>(database.container("simulations"));
     this.tiles = new CosmosContainerStore<Tile>(database.container("tiles"));
     this.agents = new CosmosContainerStore<AgentProfile>(database.container("agents"));
-    this.constitutions = new CosmosContainerStore<ConstitutionVersion>(database.container("constitutions"));
+    this.constitutions = new CosmosContainerStore<ConstitutionVersion>(
+      database.container("constitutions"),
+    );
     this.proposals = new CosmosContainerStore<AmendmentProposal>(database.container("proposals"));
     this.events = new CosmosContainerStore<SimulationEvent>(database.container("events"));
-    this.federation = new CosmosContainerStore<FederationStateDoc | OutboxItemDoc | InboxItemDoc | SocialStateDoc>(
-      database.container("federation")
-    );
+    this.federation = new CosmosContainerStore<
+      FederationStateDoc | OutboxItemDoc | InboxItemDoc | SocialStateDoc
+    >(database.container("federation"));
   }
 
   async getSimulation(id: string): Promise<Simulation | undefined> {
@@ -268,16 +282,18 @@ export class CosmosSimulationStore implements SimulationStore {
       this.listConstitutions(simulationId),
       this.listProposals(simulationId),
       this.events.queryBySimulation(simulationId),
-      this.federation.queryBySimulation(simulationId)
+      this.federation.queryBySimulation(simulationId),
     ]);
 
     await Promise.all([
       ...tiles.map((tile) => this.tiles.delete(tile.id, simulationId)),
       ...agents.map((agent) => this.agents.delete(agent.id, simulationId)),
-      ...constitutions.map((constitution) => this.constitutions.delete(constitution.id, simulationId)),
+      ...constitutions.map((constitution) =>
+        this.constitutions.delete(constitution.id, simulationId),
+      ),
       ...proposals.map((proposal) => this.proposals.delete(proposal.id, simulationId)),
       ...events.map((event) => this.events.delete(event.id, simulationId)),
-      ...federation.map((doc) => this.federation.delete(doc.id, simulationId))
+      ...federation.map((doc) => this.federation.delete(doc.id, simulationId)),
     ]);
 
     const simulation = await this.getSimulation(simulationId);
@@ -322,11 +338,12 @@ export class CosmosSimulationStore implements SimulationStore {
 
   async listRecentEvents(simulationId: string, limit: number): Promise<SimulationEvent[]> {
     return this.events.query({
-      query: "SELECT * FROM c WHERE c.simulationId = @simulationId ORDER BY c.createdAt DESC OFFSET 0 LIMIT @limit",
+      query:
+        "SELECT * FROM c WHERE c.simulationId = @simulationId ORDER BY c.createdAt DESC OFFSET 0 LIMIT @limit",
       parameters: [
         { name: "@simulationId", value: simulationId },
-        { name: "@limit", value: limit }
-      ]
+        { name: "@limit", value: limit },
+      ],
     });
   }
 
@@ -345,8 +362,9 @@ export class CosmosSimulationStore implements SimulationStore {
 
   async listOutbox(simulationId: string, statuses?: OutboxStatus[]): Promise<OutboxItemDoc[]> {
     const docs = await this.federation.query({
-      query: "SELECT * FROM c WHERE c.simulationId = @simulationId AND c.kind = 'outbox' ORDER BY c.createdAt ASC",
-      parameters: [{ name: "@simulationId", value: simulationId }]
+      query:
+        "SELECT * FROM c WHERE c.simulationId = @simulationId AND c.kind = 'outbox' ORDER BY c.createdAt ASC",
+      parameters: [{ name: "@simulationId", value: simulationId }],
     });
     const items = docs.filter((doc): doc is OutboxItemDoc => doc.kind === "outbox");
     const scoped = statuses ? items.filter((item) => statuses.includes(item.status)) : items;
@@ -390,7 +408,7 @@ export function createStore(config: AppConfig): SimulationStore {
 
   const client = new CosmosClient({
     endpoint: config.cosmos.endpoint,
-    aadCredentials: new DefaultAzureCredential()
+    aadCredentials: new DefaultAzureCredential(),
   });
 
   return new CosmosSimulationStore(client, config.cosmos.databaseId);

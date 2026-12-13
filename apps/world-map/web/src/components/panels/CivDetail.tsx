@@ -68,7 +68,11 @@ export function CivDetail({
       />
       <Metric
         label="Treasury"
-        value={<span className="mono">{formatTreasury(civ.economy?.treasury, civ.economy?.currency)}</span>}
+        value={
+          <span className="mono">
+            {formatTreasury(civ.economy?.treasury, civ.economy?.currency)}
+          </span>
+        }
         note="Aggregate public treasury; the World exposes no further economic detail."
       />
       <Metric label="Last updated" value={fresh.label} note={civ.updatedAt ?? "unknown"} />

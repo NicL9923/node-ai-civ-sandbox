@@ -23,11 +23,13 @@ function makeSimulation(presidentAgentId?: string): Simulation {
         taxCapPerAction: 3,
         fineMax: 8,
         proposalCost: 3,
-        changeTileCost: 2
+        changeTileCost: 2,
       },
-      president: presidentAgentId ? { agentId: presidentAgentId, termStartedTurn: 0, termNumber: 2 } : undefined,
+      president: presidentAgentId
+        ? { agentId: presidentAgentId, termStartedTurn: 0, termNumber: 2 }
+        : undefined,
       laws: [],
-      violations: []
+      violations: [],
     },
     config: {
       worldSize: 8,
@@ -44,8 +46,8 @@ function makeSimulation(presidentAgentId?: string): Simulation {
       gatherBase: 1,
       tileMaxProductivity: 6,
       tileRegenInterval: 4,
-      electionWindowTurns: 8
-    }
+      electionWindowTurns: 8,
+    },
   };
 }
 
@@ -66,7 +68,7 @@ function makeAgent(id: string, name: string): AgentProfile {
     memorySummaries: ["I remember arriving."],
     relationships: [],
     createdAt: now,
-    updatedAt: now
+    updatedAt: now,
   };
 }
 
@@ -76,7 +78,7 @@ const constitution: ConstitutionVersion = {
   version: 1,
   text: "Be excellent to each other.",
   createdAtTurn: 0,
-  createdAt: new Date(0).toISOString()
+  createdAt: new Date(0).toISOString(),
 };
 
 function socialSnapshot(overrides: Partial<SocialSnapshot> = {}): SocialSnapshot {
@@ -87,18 +89,31 @@ function socialSnapshot(overrides: Partial<SocialSnapshot> = {}): SocialSnapshot
     officialAccount: { accountId: "acct_official" },
     officialTermNumber: 2,
     feed: [
-      { postId: "p1", authorAccountId: "acct_x", authorName: "Ext", text: "hi world", parentPostId: null, conversationRootPostId: "p1", replyCount: 0, likeCount: 1 }
+      {
+        postId: "p1",
+        authorAccountId: "acct_x",
+        authorName: "Ext",
+        text: "hi world",
+        parentPostId: null,
+        conversationRootPostId: "p1",
+        replyCount: 0,
+        likeCount: 1,
+      },
     ],
     knownAccounts: [{ accountId: "acct_x", name: "Ext" }],
     follows: [],
     briefing: ["The World Wire is active — 1 recent post."],
     pendingOutbox: 0,
     failedOutbox: 0,
-    ...overrides
+    ...overrides,
   };
 }
 
-function context(agent: AgentProfile, simulation: Simulation, social?: SocialSnapshot): DecisionContext {
+function context(
+  agent: AgentProfile,
+  simulation: Simulation,
+  social?: SocialSnapshot,
+): DecisionContext {
   return {
     simulation,
     agent,
@@ -108,16 +123,20 @@ function context(agent: AgentProfile, simulation: Simulation, social?: SocialSna
     openProposals: [],
     recentEvents: [],
     turnsSinceConversation: 1,
-    social
+    social,
   };
 }
 
 describe("buildDecisionPrompt — World Wire", () => {
   it("offers social actions and a worldWire block once the acting agent's account is synced", () => {
     const agent = makeAgent("agent_a", "Ada");
-    const prompt = JSON.parse(buildDecisionPrompt(context(agent, makeSimulation("agent_b"), socialSnapshot())));
+    const prompt = JSON.parse(
+      buildDecisionPrompt(context(agent, makeSimulation("agent_b"), socialSnapshot())),
+    );
     const types = prompt.allowedActions.map((a: { type: string }) => a.type);
-    expect(types).toEqual(expect.arrayContaining(["postSocial", "replySocial", "likeSocial", "followSocial"]));
+    expect(types).toEqual(
+      expect.arrayContaining(["postSocial", "replySocial", "likeSocial", "followSocial"]),
+    );
     expect(prompt.worldWire).toBeDefined();
     expect(prompt.worldWire.yourAccountId).toBe("acct_a");
     expect(prompt.worldWire.feed[0].postId).toBe("p1");
@@ -126,15 +145,21 @@ describe("buildDecisionPrompt — World Wire", () => {
   it("hides social affordances when the acting agent has no synced account", () => {
     const agent = makeAgent("agent_a", "Ada");
     const snapshot = socialSnapshot({ agentAccounts: {} });
-    const prompt = JSON.parse(buildDecisionPrompt(context(agent, makeSimulation("agent_b"), snapshot)));
+    const prompt = JSON.parse(
+      buildDecisionPrompt(context(agent, makeSimulation("agent_b"), snapshot)),
+    );
     expect(prompt.allowedActions.map((a: { type: string }) => a.type)).not.toContain("postSocial");
     expect(prompt.worldWire).toBeUndefined();
   });
 
   it("advertises the official account only to a President with a synced official account", () => {
     const agent = makeAgent("agent_a", "Ada");
-    const asPresident = JSON.parse(buildDecisionPrompt(context(agent, makeSimulation("agent_a"), socialSnapshot())));
-    const asCitizen = JSON.parse(buildDecisionPrompt(context(agent, makeSimulation("agent_b"), socialSnapshot())));
+    const asPresident = JSON.parse(
+      buildDecisionPrompt(context(agent, makeSimulation("agent_a"), socialSnapshot())),
+    );
+    const asCitizen = JSON.parse(
+      buildDecisionPrompt(context(agent, makeSimulation("agent_b"), socialSnapshot())),
+    );
     expect(asPresident.worldWire.official.available).toBe(true);
     expect(asCitizen.worldWire.official.available).toBe(false);
   });
@@ -149,16 +174,22 @@ describe("buildDecisionPrompt — World Wire", () => {
       parentPostId: null,
       conversationRootPostId: `p${index}`,
       replyCount: 0,
-      likeCount: 0
+      likeCount: 0,
     }));
     // The snapshot itself is already bounded by the service (promptFeedItems); the prompt echoes it as-is.
-    const prompt = JSON.parse(buildDecisionPrompt(context(agent, makeSimulation("agent_b"), socialSnapshot({ feed: bigFeed.slice(0, 8) }))));
+    const prompt = JSON.parse(
+      buildDecisionPrompt(
+        context(agent, makeSimulation("agent_b"), socialSnapshot({ feed: bigFeed.slice(0, 8) })),
+      ),
+    );
     expect(prompt.worldWire.feed.length).toBeLessThanOrEqual(8);
   });
 
   it("shows nothing when the social sub-feature is absent (standalone)", () => {
     const agent = makeAgent("agent_a", "Ada");
-    const prompt = JSON.parse(buildDecisionPrompt(context(agent, makeSimulation("agent_a"), undefined)));
+    const prompt = JSON.parse(
+      buildDecisionPrompt(context(agent, makeSimulation("agent_a"), undefined)),
+    );
     expect(prompt.worldWire).toBeUndefined();
     expect(prompt.allowedActions.map((a: { type: string }) => a.type)).not.toContain("postSocial");
   });

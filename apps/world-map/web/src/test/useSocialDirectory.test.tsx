@@ -13,7 +13,7 @@ function makeBus() {
       return () => listeners.delete(l);
     },
     emit: (e: WorldEvent) => {
-      for (const l of [...listeners]) l(e);
+      for (const l of Array.from(listeners)) l(e);
     },
   };
 }
@@ -24,7 +24,12 @@ describe("useSocialDirectory", () => {
     const { result } = renderHook(() => useSocialDirectory(bus.subscribe));
     expect(result.current.accountsForCiv("civ_alpha")).toEqual([]);
 
-    const post = makePost({ author: makeSummary({ accountId: "acc_a", actor: { civId: "civ_alpha", kind: "agent", displayName: "A" } }) });
+    const post = makePost({
+      author: makeSummary({
+        accountId: "acc_a",
+        actor: { civId: "civ_alpha", kind: "agent", displayName: "A" },
+      }),
+    });
     act(() => bus.emit(makeSocialEvent(SOCIAL_EVENT_TYPES.postCreated, { post })));
 
     const accounts = result.current.accountsForCiv("civ_alpha");
@@ -34,7 +39,10 @@ describe("useSocialDirectory", () => {
   it("records contributed summaries and dedupes by account", () => {
     const bus = makeBus();
     const { result } = renderHook(() => useSocialDirectory(bus.subscribe));
-    const a = makeSummary({ accountId: "acc_a", actor: { civId: "civ_x", kind: "official", displayName: "Gov" } });
+    const a = makeSummary({
+      accountId: "acc_a",
+      actor: { civId: "civ_x", kind: "official", displayName: "Gov" },
+    });
     act(() => result.current.record([a, a]));
     expect(result.current.accountsForCiv("civ_x").map((x) => x.accountId)).toEqual(["acc_a"]);
   });
@@ -42,7 +50,14 @@ describe("useSocialDirectory", () => {
   it("excludes system accounts (no civ affiliation)", () => {
     const bus = makeBus();
     const { result } = renderHook(() => useSocialDirectory(bus.subscribe));
-    act(() => result.current.record([makeSummary({ accountId: "sys", actor: { civId: "world", kind: "system", displayName: "World" } })]));
+    act(() =>
+      result.current.record([
+        makeSummary({
+          accountId: "sys",
+          actor: { civId: "world", kind: "system", displayName: "World" },
+        }),
+      ]),
+    );
     expect(result.current.accountsForCiv("world")).toEqual([]);
   });
 });

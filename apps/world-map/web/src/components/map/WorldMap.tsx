@@ -39,8 +39,7 @@ export function WorldMap({
   const positions = useMemo(() => layoutCivs(civIds, SIZE, PAD), [civIds]);
 
   const selectedCivId = selection?.kind === "civ" ? selection.civId : null;
-  const selectedPairKey =
-    selection?.kind === "rel" ? pairKey(selection.a, selection.b) : null;
+  const selectedPairKey = selection?.kind === "rel" ? pairKey(selection.a, selection.b) : null;
 
   const isEdgeRelated = (a: string, b: string): boolean => {
     if (!selection) return true;
@@ -78,7 +77,13 @@ export function WorldMap({
       {/* Faint survey graticule (decorative). */}
       <g aria-hidden="true">
         {[0.25, 0.5, 0.75, 1].map((f) => (
-          <circle key={f} className="graticule" cx={SIZE / 2} cy={SIZE / 2} r={((SIZE - PAD * 2) / 2) * f} />
+          <circle
+            key={f}
+            className="graticule"
+            cx={SIZE / 2}
+            cy={SIZE / 2}
+            r={((SIZE - PAD * 2) / 2) * f}
+          />
         ))}
         <line className="graticule" x1={SIZE / 2} y1={PAD} x2={SIZE / 2} y2={SIZE - PAD} />
         <line className="graticule" x1={PAD} y1={SIZE / 2} x2={SIZE - PAD} y2={SIZE / 2} />

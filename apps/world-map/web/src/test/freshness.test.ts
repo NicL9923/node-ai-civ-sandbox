@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { deriveFreshness, describeLiveness, livenessLabel, relativeAge, toEpochMs } from "../domain/freshness";
+import {
+  deriveFreshness,
+  describeLiveness,
+  livenessLabel,
+  relativeAge,
+  toEpochMs,
+} from "../domain/freshness";
 
 const NOW = Date.parse("2026-07-13T12:00:00Z");
 

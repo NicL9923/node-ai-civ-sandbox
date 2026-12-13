@@ -60,40 +60,48 @@ export class FakeCivilization {
   ) {
     this.clock = dependencies.clock ?? new SystemClock();
     this.baseSigningHooks = dependencies.signingHooks;
-    this.state = dependencies.state ?? createInitialState(
-      config.displayName,
-      config.capabilities.protocolVersion,
-    );
+    this.state =
+      dependencies.state ??
+      createInitialState(config.displayName, config.capabilities.protocolVersion);
     this.state.social ??= createInitialSocialState();
-    this.driver = dependencies.driver ?? new WorldFederationDriver({
-      baseUrl: config.worldBaseUrl,
-      transport: dependencies.transport,
-      clock: this.clock,
-      nonceSource: dependencies.nonceSource,
-      sleeper: dependencies.sleeper,
-      retry: { ...defaultRetryPolicy, ...config.retry },
-      signingHooks: dependencies.signingHooks,
-      credentials: () => {
-        const registration = this.state.registration;
-        const civId = registration?.civId ?? config.civId;
-        const keyId = registration?.keyId ?? config.keyId;
-        if (!civId || !keyId || !config.hmacSecret) {
-          throw new ConfigurationError("Authenticated World call requires registered identity and out-of-band HMAC secret");
-        }
-        return { civId, keyId, secret: config.hmacSecret };
-      },
-    });
+    this.driver =
+      dependencies.driver ??
+      new WorldFederationDriver({
+        baseUrl: config.worldBaseUrl,
+        transport: dependencies.transport,
+        clock: this.clock,
+        nonceSource: dependencies.nonceSource,
+        sleeper: dependencies.sleeper,
+        retry: { ...defaultRetryPolicy, ...config.retry },
+        signingHooks: dependencies.signingHooks,
+        credentials: () => {
+          const registration = this.state.registration;
+          const civId = registration?.civId ?? config.civId;
+          const keyId = registration?.keyId ?? config.keyId;
+          if (!civId || !keyId || !config.hmacSecret) {
+            throw new ConfigurationError(
+              "Authenticated World call requires registered identity and out-of-band HMAC secret",
+            );
+          }
+          return { civId, keyId, secret: config.hmacSecret };
+        },
+      });
   }
 
-  async register(idempotencyKey = `${this.config.alias}-register-1`): Promise<components["schemas"]["RegistrationResponse"]> {
+  async register(
+    idempotencyKey = `${this.config.alias}-register-1`,
+  ): Promise<components["schemas"]["RegistrationResponse"]> {
     if (!this.config.onboardingToken) {
       throw new ConfigurationError("Registration requires an out-of-band onboarding token");
     }
-    const result = await this.driver.register({
-      onboardingToken: this.config.onboardingToken,
-      displayName: this.config.displayName,
-      capabilities: this.config.capabilities,
-    }, idempotencyKey);
+    const result = await this.driver.register(
+      {
+        onboardingToken: this.config.onboardingToken,
+        displayName: this.config.displayName,
+        capabilities: this.config.capabilities,
+      },
+      idempotencyKey,
+    );
     this.state.registration = {
       civId: result.civId,
       keyId: result.keyId,
@@ -175,7 +183,8 @@ export class FakeCivilization {
     request: components["schemas"]["InteractionRequest"],
     idempotencyKey?: string,
   ): Promise<components["schemas"]["Accepted"]> {
-    const key = idempotencyKey ?? `${this.config.alias}-interaction-${this.state.nextRequestSequence}`;
+    const key =
+      idempotencyKey ?? `${this.config.alias}-interaction-${this.state.nextRequestSequence}`;
     if (!idempotencyKey) this.state.nextRequestSequence += 1;
     const result = await this.driver.submitInteraction(request, key);
     return result;
@@ -186,31 +195,32 @@ export class FakeCivilization {
       this.driver.setSigningHooks(this.baseSigningHooks);
       return;
     }
-    const faultHooks: SigningMutationHooks = fault === "stale-timestamp"
-      ? {
-          beforeSign: (input) => ({
-            timestamp: Math.floor((this.clock.now().getTime() - 301_000) / 1_000).toString(),
-            nonce: input.nonce,
-          }),
-        }
-      : fault === "reused-nonce"
-        ? { beforeSign: () => ({ nonce: `${this.config.alias}-reused-nonce` }) }
-        : fault === "wrong-civ-id"
-          ? {
-              beforeSign: (input) => ({
-                credentials: { ...input.credentials, civId: `${input.credentials.civId}-wrong` },
-              }),
-            }
-          : {
-              afterSign: (request) => {
-                const headers = new Headers(request.headers);
-                if (fault === "invalid-signature") {
-                  headers.set("X-Signature", "invalid-signature");
-                  return new Request(request, { headers });
-                }
-                return new Request(request, { headers, body: "{}" });
-              },
-            };
+    const faultHooks: SigningMutationHooks =
+      fault === "stale-timestamp"
+        ? {
+            beforeSign: (input) => ({
+              timestamp: Math.floor((this.clock.now().getTime() - 301_000) / 1_000).toString(),
+              nonce: input.nonce,
+            }),
+          }
+        : fault === "reused-nonce"
+          ? { beforeSign: () => ({ nonce: `${this.config.alias}-reused-nonce` }) }
+          : fault === "wrong-civ-id"
+            ? {
+                beforeSign: (input) => ({
+                  credentials: { ...input.credentials, civId: `${input.credentials.civId}-wrong` },
+                }),
+              }
+            : {
+                afterSign: (request) => {
+                  const headers = new Headers(request.headers);
+                  if (fault === "invalid-signature") {
+                    headers.set("X-Signature", "invalid-signature");
+                    return new Request(request, { headers });
+                  }
+                  return new Request(request, { method: request.method, headers, body: "{}" });
+                },
+              };
     this.driver.setSigningHooks(this.combineSigningHooks(this.baseSigningHooks, faultHooks));
   }
 
@@ -222,11 +232,19 @@ export class FakeCivilization {
     return this.driver.getCivilization(civId);
   }
 
-  listCivilizations(after?: string, limit?: number): Promise<components["schemas"]["CivilizationListPage"]> {
+  listCivilizations(
+    after?: string,
+    limit?: number,
+  ): Promise<components["schemas"]["CivilizationListPage"]> {
     return this.driver.listCivilizations(after, limit);
   }
 
-  listRelationships(query?: { after?: string; limit?: number; civA?: string; civB?: string }): Promise<components["schemas"]["RelationshipPage"]> {
+  listRelationships(query?: {
+    after?: string;
+    limit?: number;
+    civA?: string;
+    civB?: string;
+  }): Promise<components["schemas"]["RelationshipPage"]> {
     return this.driver.listRelationships(query);
   }
 
@@ -239,7 +257,8 @@ export class FakeCivilization {
     idempotencyKey?: string,
   ): Promise<components["schemas"]["SocialAccountSyncResponse"]> {
     const result = await this.socialMutation("social-accounts", idempotencyKey, (key) =>
-      this.driver.syncSocialAccounts(body, key));
+      this.driver.syncSocialAccounts(body, key),
+    );
     result.accounts.forEach((account, index) => {
       this.state.social.accounts[account.accountId] = account;
       const authority = body.accounts[index]?.officialAuthority;
@@ -289,12 +308,17 @@ export class FakeCivilization {
     idempotencyKey?: string,
   ): Promise<components["schemas"]["SocialFollow"]> {
     const result = await this.socialMutation("social-follow", idempotencyKey, (key) =>
-      this.driver.setSocialFollow(accountId, targetAccountId, body, key));
-    this.state.social.follows[this.socialEdgeKey(result.followerAccountId, result.followedAccountId)] = result;
+      this.driver.setSocialFollow(accountId, targetAccountId, body, key),
+    );
+    this.state.social.follows[
+      this.socialEdgeKey(result.followerAccountId, result.followedAccountId)
+    ] = result;
     return result;
   }
 
-  async listSocialGlobalFeed(query?: SocialPageQuery): Promise<components["schemas"]["SocialPostPage"]> {
+  async listSocialGlobalFeed(
+    query?: SocialPageQuery,
+  ): Promise<components["schemas"]["SocialPostPage"]> {
     return this.rememberPostPage(await this.driver.listSocialGlobalFeed(query));
   }
 
@@ -303,7 +327,8 @@ export class FakeCivilization {
     idempotencyKey?: string,
   ): Promise<components["schemas"]["SocialPost"]> {
     const post = await this.socialMutation("social-post", idempotencyKey, (key) =>
-      this.driver.createSocialPost(body, key));
+      this.driver.createSocialPost(body, key),
+    );
     return this.rememberPost(post);
   }
 
@@ -326,7 +351,8 @@ export class FakeCivilization {
     idempotencyKey?: string,
   ): Promise<components["schemas"]["SocialPost"]> {
     const post = await this.socialMutation("social-tombstone", idempotencyKey, (key) =>
-      this.driver.tombstoneSocialPost(postId, body, key));
+      this.driver.tombstoneSocialPost(postId, body, key),
+    );
     return this.rememberPost(post);
   }
 
@@ -337,7 +363,8 @@ export class FakeCivilization {
     idempotencyKey?: string,
   ): Promise<components["schemas"]["SocialReaction"]> {
     const result = await this.socialMutation("social-like", idempotencyKey, (key) =>
-      this.driver.setSocialPostLike(postId, accountId, body, key));
+      this.driver.setSocialPostLike(postId, accountId, body, key),
+    );
     this.state.social.likes[this.socialEdgeKey(result.postId, result.accountId)] = result;
     return result;
   }
@@ -401,14 +428,22 @@ export class FakeCivilization {
   private applyCommandOnce(command: Command): ProcessedCommand {
     const existing = this.state.processedCommands[command.commandid];
     if (existing) return existing;
-    const configured = this.config.commandOutcomes?.[command.commandid] ?? this.config.commandOutcomes?.[command.type];
+    const configured =
+      this.config.commandOutcomes?.[command.commandid] ??
+      this.config.commandOutcomes?.[command.type];
     let outcome: ProcessedCommand;
     if (configured === "rejected") {
-      outcome = this.rejected("configured_rejection", "Command rejected by configured fake outcome");
+      outcome = this.rejected(
+        "configured_rejection",
+        "Command rejected by configured fake outcome",
+      );
     } else if (command.type === "world.civilization.contact.v1") {
       const data = command.data as components["schemas"]["ContactCommandData"] | undefined;
       if (!data?.interactionId || !data.fromCiv) {
-        outcome = this.rejected("invalid_command_payload", "Contact command did not contain its required payload");
+        outcome = this.rejected(
+          "invalid_command_payload",
+          "Contact command did not contain its required payload",
+        );
       } else if (configured === "applied") {
         outcome = this.applied();
       } else {
@@ -423,7 +458,10 @@ export class FakeCivilization {
     } else if (command.type === "world.civilization.message.v1") {
       const data = command.data as components["schemas"]["MessageCommandData"] | undefined;
       if (!data?.interactionId || !data.fromCiv || typeof data.body !== "string") {
-        outcome = this.rejected("invalid_command_payload", "Message command did not contain its required payload");
+        outcome = this.rejected(
+          "invalid_command_payload",
+          "Message command did not contain its required payload",
+        );
       } else {
         this.state.messages.push({
           commandId: command.commandid,
@@ -435,7 +473,10 @@ export class FakeCivilization {
         outcome = this.applied();
       }
     } else {
-      outcome = this.rejected("unsupported_command_type", `Unsupported command type: ${command.type}`);
+      outcome = this.rejected(
+        "unsupported_command_type",
+        `Unsupported command type: ${command.type}`,
+      );
     }
     this.state.processedCommands[command.commandid] = outcome;
     return outcome;
@@ -476,7 +517,7 @@ export class FakeCivilization {
     return {
       beforeSign: (input) => {
         const baseMutation = base?.beforeSign?.(input) ?? {};
-        return { ...baseMutation, ...(fault.beforeSign?.({ ...input, ...baseMutation }) ?? {}) };
+        return { ...baseMutation, ...fault.beforeSign?.({ ...input, ...baseMutation }) };
       },
       afterSign: (request) => {
         const baseRequest = base?.afterSign?.(request) ?? request;
@@ -486,7 +527,8 @@ export class FakeCivilization {
   }
 
   private requireRegistration(): NonNullable<FakeCivilizationState["registration"]> {
-    if (!this.state.registration) throw new ConfigurationError("Fake civilization is not registered");
+    if (!this.state.registration)
+      throw new ConfigurationError("Fake civilization is not registered");
     return this.state.registration;
   }
 
@@ -496,13 +538,16 @@ export class FakeCivilization {
     send: (key: string) => Promise<T>,
   ): Promise<T> {
     this.requireRegistration();
-    const key = idempotencyKey ?? `${this.config.alias}-${operation}-${this.state.nextRequestSequence}`;
+    const key =
+      idempotencyKey ?? `${this.config.alias}-${operation}-${this.state.nextRequestSequence}`;
     if (!idempotencyKey) this.state.nextRequestSequence += 1;
     const result = await send(key);
     return result;
   }
 
-  private rememberPost(post: components["schemas"]["SocialPost"]): components["schemas"]["SocialPost"] {
+  private rememberPost(
+    post: components["schemas"]["SocialPost"],
+  ): components["schemas"]["SocialPost"] {
     this.state.social.posts[post.postId] = post;
     return post;
   }

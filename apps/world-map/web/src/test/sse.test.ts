@@ -53,7 +53,9 @@ function streamingFetch() {
       controller = c;
     },
   });
-  const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, body: stream }) as unknown as Response);
+  const fetchImpl = vi.fn(
+    async () => ({ ok: true, status: 200, body: stream }) as unknown as Response,
+  );
   return {
     fetchImpl,
     push: (frame: string) => controller.enqueue(new TextEncoder().encode(frame)),

@@ -3,7 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ExpandableText } from "../components/common/ExpandableText";
 
-const LONG = "A".repeat(120) + " and then some more narrative text that pushes it well past the clamp threshold.";
+const LONG =
+  "A".repeat(120) +
+  " and then some more narrative text that pushes it well past the clamp threshold.";
 
 describe("ExpandableText", () => {
   it("renders short text without a toggle", () => {

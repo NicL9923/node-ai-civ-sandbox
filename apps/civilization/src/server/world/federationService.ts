@@ -3,7 +3,12 @@
 // application with idempotent effects, cursor + directory + connection state). It performs NO network
 // I/O — the connector owns all World calls. Every effect is idempotent so at-least-once delivery yields
 // exactly-once observable results (see plan.md for the failure-window analysis).
-import type { ForeignAffairsSnapshot, KnownCivilization, SimulationEvent, SimulationEventType } from "../../shared/types.js";
+import type {
+  ForeignAffairsSnapshot,
+  KnownCivilization,
+  SimulationEvent,
+  SimulationEventType,
+} from "../../shared/types.js";
 import type { FederationConfig } from "../config.js";
 import type { EventBus } from "../eventBus.js";
 import { newId, nextOutboxSeq, nowIso } from "../id.js";
@@ -22,7 +27,7 @@ import {
   type MessageCommandData,
   type OutboxItemDoc,
   type PublicProjection,
-  type SubmitInteractionInput
+  type SubmitInteractionInput,
 } from "./federationTypes.js";
 
 const MAX_WORLD_NOTES = 5;
@@ -46,7 +51,7 @@ export class FederationService implements FederationPort {
     private readonly store: SimulationStore,
     private readonly config: FederationConfig,
     private readonly eventBus: EventBus,
-    private readonly simulationId: string
+    private readonly simulationId: string,
   ) {}
 
   // --- state lifecycle -------------------------------------------------------
@@ -74,7 +79,7 @@ export class FederationService implements FederationPort {
         if (existing.civId && existing.civId !== explicitCivId) {
           throw new Error(
             `Federation identity mismatch: this simulation is persisted as civ '${existing.civId}' but WORLD_CIV_ID is '${explicitCivId}'. ` +
-              "Changing a simulation's federation identity requires a fresh SIMULATION_ID (or an explicit future reset/migration); refusing to operate."
+              "Changing a simulation's federation identity requires a fresh SIMULATION_ID (or an explicit future reset/migration); refusing to operate.",
           );
         }
         // Same civ (or persisted had none yet): adopt the explicit identity, incl. key rotation.
@@ -102,7 +107,7 @@ export class FederationService implements FederationPort {
       connected: false,
       knownCivs: [],
       recentWorldNotes: [],
-      updatedAt: nowIso()
+      updatedAt: nowIso(),
     };
     await this.store.putFederationState(state);
     return state;
@@ -126,7 +131,7 @@ export class FederationService implements FederationPort {
     // Keep the chain alive regardless of outcome, and swallow settlement to avoid unhandled rejections.
     this.stateLock = run.then(
       () => undefined,
-      () => undefined
+      () => undefined,
     );
     return run;
   }
@@ -147,7 +152,9 @@ export class FederationService implements FederationPort {
       return;
     }
     const id = safeFederationId("outbox_evt", event.id);
-    const existing = (await this.store.listOutbox(this.simulationId)).find((item) => item.id === id);
+    const existing = (await this.store.listOutbox(this.simulationId)).find(
+      (item) => item.id === id,
+    );
     if (existing) {
       return;
     }
@@ -163,14 +170,16 @@ export class FederationService implements FederationPort {
       status: "pending",
       attempts: 0,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
     };
     await this.store.putOutboxItem(item);
   }
 
   async submitInteraction(input: SubmitInteractionInput): Promise<void> {
     const id = safeFederationId("outbox_int", input.idempotencyKey);
-    const existing = (await this.store.listOutbox(this.simulationId)).find((item) => item.id === id);
+    const existing = (await this.store.listOutbox(this.simulationId)).find(
+      (item) => item.id === id,
+    );
     if (existing) {
       return;
     }
@@ -180,7 +189,7 @@ export class FederationService implements FederationPort {
       target: input.target,
       authorityDecision: input.authorityDecision,
       publicNarrative: input.publicNarrative,
-      payload: input.payload
+      payload: input.payload,
     };
     const now = nowIso();
     const item: OutboxItemDoc = {
@@ -194,15 +203,17 @@ export class FederationService implements FederationPort {
       status: "pending",
       attempts: 0,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
     };
     await this.store.putOutboxItem(item);
 
-    const targetName = (await this.getState()).knownCivs.find((civ) => civ.civId === input.target)?.displayName ?? input.target;
+    const targetName =
+      (await this.getState()).knownCivs.find((civ) => civ.civId === input.target)?.displayName ??
+      input.target;
     await this.addWorldNote(
       input.kind === "contact"
         ? `Our President opened contact with ${targetName}.`
-        : `Our President sent a message to ${targetName}.`
+        : `Our President sent a message to ${targetName}.`,
     );
   }
 
@@ -220,7 +231,7 @@ export class FederationService implements FederationPort {
       briefing: this.buildBriefing(state, connected),
       knownCivilizations: state.knownCivs,
       pendingOutbox: outbox.filter((item) => item.status === "pending").length,
-      failedOutbox: outbox.filter((item) => item.status === "failed").length
+      failedOutbox: outbox.filter((item) => item.status === "failed").length,
     };
   }
 
@@ -286,7 +297,7 @@ export class FederationService implements FederationPort {
         commandId: command.commandid,
         ackStatus: outcome.decision.status,
         detail: outcome.decision.detail,
-        createdAt: nowIso()
+        createdAt: nowIso(),
       };
       state.updatedAt = nowIso();
       await this.store.commitInboundCommand(state, inbox);
@@ -302,7 +313,7 @@ export class FederationService implements FederationPort {
     command: Command,
     rawKey: string,
     turn: number,
-    state: FederationStateDoc
+    state: FederationStateDoc,
   ): { decision: AckDecision; event?: SimulationEvent } {
     const type = command.type;
     if (type.startsWith("world.civilization.contact")) {
@@ -315,7 +326,13 @@ export class FederationService implements FederationPort {
       mutateAddWorldNote(state, `${from} opened contact with us.`);
       return {
         decision: { status: "applied" },
-        event: this.buildForeignEvent("foreignContactReceived", `${from} reached out to us: ${data.greeting ?? "(greeting)"}`, rawKey, turn, data.fromCiv)
+        event: this.buildForeignEvent(
+          "foreignContactReceived",
+          `${from} reached out to us: ${data.greeting ?? "(greeting)"}`,
+          rawKey,
+          turn,
+          data.fromCiv,
+        ),
       };
     }
     if (type.startsWith("world.civilization.message")) {
@@ -328,7 +345,13 @@ export class FederationService implements FederationPort {
       mutateAddWorldNote(state, `${from} sent us a message.`);
       return {
         decision: { status: "applied" },
-        event: this.buildForeignEvent("foreignMessageReceived", `${from} sent a message${data.subject ? ` (${data.subject})` : ""}: ${data.body}`, rawKey, turn, data.fromCiv)
+        event: this.buildForeignEvent(
+          "foreignMessageReceived",
+          `${from} sent a message${data.subject ? ` (${data.subject})` : ""}: ${data.body}`,
+          rawKey,
+          turn,
+          data.fromCiv,
+        ),
       };
     }
     // World Wire social activity may arrive as a typed command. We use it only to freshen the
@@ -348,7 +371,7 @@ export class FederationService implements FederationPort {
     message: string,
     rawKey: string,
     turn: number,
-    targetCivId?: string
+    targetCivId?: string,
   ): SimulationEvent {
     return {
       id: safeFederationId("event_fed", rawKey),
@@ -357,7 +380,7 @@ export class FederationService implements FederationPort {
       type,
       message,
       payload: targetCivId ? { targetCivId } : undefined,
-      createdAt: nowIso()
+      createdAt: nowIso(),
     };
   }
 
@@ -378,7 +401,7 @@ export class FederationService implements FederationPort {
         byId.set(projection.civId, {
           civId: projection.civId,
           displayName: projection.displayName,
-          lastSeenTurn: projection.turn
+          lastSeenTurn: projection.turn,
         });
       }
       state.knownCivs = [...byId.values()];
@@ -414,7 +437,9 @@ export class FederationService implements FederationPort {
     const active = agents.filter((agent) => agent.active);
     const governance = simulation?.governance;
     const president = governance?.president;
-    const presidentAgent = president ? active.find((agent) => agent.id === president.agentId) : undefined;
+    const presidentAgent = president
+      ? active.find((agent) => agent.id === president.agentId)
+      : undefined;
     return {
       civId: state.civId ?? this.simulationId,
       displayName: state.displayName ?? this.config.displayName,
@@ -428,12 +453,12 @@ export class FederationService implements FederationPort {
             ref: `term-${president.termNumber}`,
             name: presidentAgent?.name ?? "President",
             title: "President",
-            termNumber: president.termNumber
+            termNumber: president.termNumber,
           }
         : null,
       economy: governance ? { treasury: governance.treasury, currency: "credits" } : null,
       lastProcessedWorldCursor: state.commandCursor ?? null,
-      updatedAt: nowIso()
+      updatedAt: nowIso(),
     };
   }
 
@@ -459,9 +484,13 @@ export class FederationService implements FederationPort {
   private buildBriefing(state: FederationStateDoc, connected: boolean): string[] {
     const lines: string[] = [];
     if (!connected) {
-      lines.push("The World is currently unreachable; foreign affairs are paused but local life continues.");
+      lines.push(
+        "The World is currently unreachable; foreign affairs are paused but local life continues.",
+      );
     } else if (state.knownCivs.length > 0) {
-      lines.push(`Known civilizations: ${state.knownCivs.map((civ) => civ.displayName).join(", ")}.`);
+      lines.push(
+        `Known civilizations: ${state.knownCivs.map((civ) => civ.displayName).join(", ")}.`,
+      );
     } else {
       lines.push("No other civilizations are known yet.");
     }
@@ -481,7 +510,7 @@ export class FederationService implements FederationPort {
   async recordLocalForeignEvent(
     type: SimulationEventType,
     message: string,
-    payload?: Record<string, unknown>
+    payload?: Record<string, unknown>,
   ): Promise<void> {
     const simulation = await this.store.getSimulation(this.simulationId);
     const event: SimulationEvent = {
@@ -491,7 +520,7 @@ export class FederationService implements FederationPort {
       type,
       message,
       payload,
-      createdAt: nowIso()
+      createdAt: nowIso(),
     };
     await this.store.appendEvent(event);
     this.eventBus.publish(event);
@@ -506,8 +535,14 @@ function mutateAddWorldNote(state: FederationStateDoc, note: string): void {
 }
 
 /** Insert or refresh a known civilization (in place). */
-function mutateUpsertKnownCiv(state: FederationStateDoc, civId: string, displayName?: string): void {
-  const existing: KnownCivilization | undefined = state.knownCivs.find((civ) => civ.civId === civId);
+function mutateUpsertKnownCiv(
+  state: FederationStateDoc,
+  civId: string,
+  displayName?: string,
+): void {
+  const existing: KnownCivilization | undefined = state.knownCivs.find(
+    (civ) => civ.civId === civId,
+  );
   if (existing) {
     if (displayName) {
       existing.displayName = displayName;

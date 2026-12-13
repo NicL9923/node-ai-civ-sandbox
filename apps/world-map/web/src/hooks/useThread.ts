@@ -82,7 +82,8 @@ export function useThread(
         setFocalStatus("ready");
       })
       .catch((err) => {
-        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError"))
+          return;
         setFocalStatus("error");
         setFocalError("Couldn't load this post.");
       });
@@ -115,9 +116,13 @@ export function useThread(
         }
         case "post-tombstoned": {
           applyPatch((items) =>
-            items.map((p) => (p.postId === signal.postId ? tombstonePost(p, signal.tombstonedAt) : p)),
+            items.map((p) =>
+              p.postId === signal.postId ? tombstonePost(p, signal.tombstonedAt) : p,
+            ),
           );
-          setFocal((f) => (f && f.postId === signal.postId ? tombstonePost(f, signal.tombstonedAt) : f));
+          setFocal((f) =>
+            f && f.postId === signal.postId ? tombstonePost(f, signal.tombstonedAt) : f,
+          );
           break;
         }
         default:

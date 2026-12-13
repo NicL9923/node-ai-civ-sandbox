@@ -53,7 +53,12 @@ export function WireFeed({ subscribe, directory, actions, nowMs, baseUrl }: Wire
         </EmptyState>
       ) : (
         <>
-          <div className="wire-list" role="feed" aria-busy={feed.loadingMore} aria-label="Posts, newest first">
+          <div
+            className="wire-list"
+            role="feed"
+            aria-busy={feed.loadingMore}
+            aria-label="Posts, newest first"
+          >
             {feed.posts.map((post) => (
               <PostCard
                 key={post.postId}

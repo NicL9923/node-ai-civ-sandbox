@@ -46,9 +46,10 @@ export function rfc3986Encode(value: string): string {
   let encoded = "";
   for (const byte of Buffer.from(value, "utf8")) {
     const character = String.fromCharCode(byte);
-    encoded += byte < 128 && unreserved.test(character)
-      ? character
-      : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+    encoded +=
+      byte < 128 && unreserved.test(character)
+        ? character
+        : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
   }
   return encoded;
 }
@@ -69,7 +70,15 @@ export function canonicalQuery(rawQuery: string): string {
       return [rfc3986Encode(formDecode(key)), rfc3986Encode(formDecode(value))] as const;
     });
   pairs.sort(([leftKey, leftValue], [rightKey, rightValue]) =>
-    leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0,
+    leftKey < rightKey
+      ? -1
+      : leftKey > rightKey
+        ? 1
+        : leftValue < rightValue
+          ? -1
+          : leftValue > rightValue
+            ? 1
+            : 0,
   );
   return pairs.map(([key, value]) => `${key}=${value}`).join("&");
 }
@@ -106,11 +115,13 @@ export class HmacSigner {
     );
   }
 
-  headers(input: Omit<SigningInput, "protocolVersion" | "civId" | "keyId" | "timestamp" | "nonce"> & {
-    credentials: SigningCredentials;
-    timestamp: string;
-    nonce: string;
-  }): Record<string, string> {
+  headers(
+    input: Omit<SigningInput, "protocolVersion" | "civId" | "keyId" | "timestamp" | "nonce"> & {
+      credentials: SigningCredentials;
+      timestamp: string;
+      nonce: string;
+    },
+  ): Record<string, string> {
     const protocolVersion = input.credentials.protocolVersion ?? "1";
     const signingInput: SigningInput = {
       ...input,

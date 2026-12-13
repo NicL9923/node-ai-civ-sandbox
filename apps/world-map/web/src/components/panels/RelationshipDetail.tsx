@@ -17,7 +17,11 @@ interface RelationshipDetailProps {
 }
 
 /** Detail for one relationship. Metrics are explained plainly; no sentiment beyond server values. */
-export function RelationshipDetail({ relationship: rel, civs, onSelectCiv }: RelationshipDetailProps) {
+export function RelationshipDetail({
+  relationship: rel,
+  civs,
+  onSelectCiv,
+}: RelationshipDetailProps) {
   const nameA = civs.get(rel.pair.civA)?.displayName ?? rel.pair.civA;
   const nameB = civs.get(rel.pair.civB)?.displayName ?? rel.pair.civB;
 

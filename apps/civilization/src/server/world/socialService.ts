@@ -19,7 +19,7 @@ import {
   type SocialOutboxPayload,
   type SocialPost,
   type SocialStateDoc,
-  type OutboxItemDoc
+  type OutboxItemDoc,
 } from "./federationTypes.js";
 import type {
   SocialActionInput,
@@ -27,7 +27,7 @@ import type {
   SocialEnqueueResult,
   SocialFeedItem,
   SocialPort,
-  SocialSnapshot
+  SocialSnapshot,
 } from "./socialTypes.js";
 
 /** Older than this since the last successful feed poll / sync ⇒ we report `connected: false`. */
@@ -58,7 +58,7 @@ export class SocialService implements SocialPort {
   constructor(
     private readonly store: SimulationStore,
     private readonly config: FederationConfig,
-    private readonly simulationId: string
+    private readonly simulationId: string,
   ) {}
 
   private get social(): SocialConfig {
@@ -87,7 +87,7 @@ export class SocialService implements SocialPort {
       follows: [],
       briefing: [],
       seenReplyPostIds: [],
-      updatedAt: nowIso()
+      updatedAt: nowIso(),
     };
   }
 
@@ -100,7 +100,7 @@ export class SocialService implements SocialPort {
     const run = this.stateLock.then(fn, fn);
     this.stateLock = run.then(
       () => undefined,
-      () => undefined
+      () => undefined,
     );
     return run;
   }
@@ -109,7 +109,9 @@ export class SocialService implements SocialPort {
 
   async getSnapshot(): Promise<SocialSnapshot> {
     const state = await this.getState();
-    const social = (await this.store.listOutbox(this.simulationId)).filter((item) => item.itemKind === "social");
+    const social = (await this.store.listOutbox(this.simulationId)).filter(
+      (item) => item.itemKind === "social",
+    );
     const connected = this.isConnected(state);
     const feed = state.feed.slice(0, this.social.promptFeedItems).map(toFeedItem);
 
@@ -129,17 +131,19 @@ export class SocialService implements SocialPort {
       agentAccounts: Object.fromEntries(
         Object.entries(state.agentAccounts).map(([localAgentId, account]) => [
           localAgentId,
-          { accountId: account.accountId, displayName: account.displayName }
-        ])
+          { accountId: account.accountId, displayName: account.displayName },
+        ]),
       ),
-      officialAccount: state.officialAccount ? { accountId: state.officialAccount.accountId } : undefined,
+      officialAccount: state.officialAccount
+        ? { accountId: state.officialAccount.accountId }
+        : undefined,
       officialTermNumber: state.officialTermNumber,
       feed,
       knownAccounts: [...known.entries()].map(([accountId, name]) => ({ accountId, name })),
       follows: state.follows,
       briefing: state.briefing,
       pendingOutbox: social.filter((item) => item.status === "pending").length,
-      failedOutbox: social.filter((item) => item.status === "failed").length
+      failedOutbox: social.filter((item) => item.status === "failed").length,
     };
   }
 
@@ -148,7 +152,9 @@ export class SocialService implements SocialPort {
       return { ok: false, reason: "disabled" };
     }
     const state = await this.getState();
-    const account = input.useOfficialAccount ? state.officialAccount : state.agentAccounts[input.actingLocalAgentId];
+    const account = input.useOfficialAccount
+      ? state.officialAccount
+      : state.agentAccounts[input.actingLocalAgentId];
     if (!account) {
       return { ok: false, reason: "account_not_synced" };
     }
@@ -160,7 +166,9 @@ export class SocialService implements SocialPort {
     }
 
     const id = safeFederationId("outbox_soc", input.idempotencyKey);
-    const existing = (await this.store.listOutbox(this.simulationId)).find((item) => item.id === id);
+    const existing = (await this.store.listOutbox(this.simulationId)).find(
+      (item) => item.id === id,
+    );
     if (existing) {
       // Idempotent: the same intent is already durably enqueued.
       return { ok: true };
@@ -178,13 +186,16 @@ export class SocialService implements SocialPort {
       status: "pending",
       attempts: 0,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
     };
     await this.store.putOutboxItem(item);
     return { ok: true };
   }
 
-  async takeDirectRepliesForAgent(localAgentId: string, includeOfficial: boolean): Promise<SocialDirectReply[]> {
+  async takeDirectRepliesForAgent(
+    localAgentId: string,
+    includeOfficial: boolean,
+  ): Promise<SocialDirectReply[]> {
     return this.runExclusive(async () => {
       const state = structuredClone(await this.getState());
       const agentAccountId = state.agentAccounts[localAgentId]?.accountId;
@@ -209,7 +220,8 @@ export class SocialService implements SocialPort {
         if (!parent) {
           continue;
         }
-        const toOfficial = officialAccountId !== undefined && parent.authorAccountId === officialAccountId;
+        const toOfficial =
+          officialAccountId !== undefined && parent.authorAccountId === officialAccountId;
         const toAgent = agentAccountId !== undefined && parent.authorAccountId === agentAccountId;
         if (!toOfficial && !toAgent) {
           continue;
@@ -219,7 +231,7 @@ export class SocialService implements SocialPort {
           toLocalAgentId: toAgent ? localAgentId : undefined,
           toOfficial,
           fromName: post.authorName,
-          text: post.text
+          text: post.text,
         });
         seen.add(post.postId);
       }
@@ -256,15 +268,20 @@ export class SocialService implements SocialPort {
       .sort((a, b) => a.id.localeCompare(b.id));
     const simulation = await this.store.getSimulation(this.simulationId);
     const president = simulation?.governance?.president;
-    const presidentAgent = president ? agents.find((agent) => agent.id === president.agentId) : undefined;
+    const presidentAgent = president
+      ? agents.find((agent) => agent.id === president.agentId)
+      : undefined;
 
     const accounts: SocialAccountUpsert[] = [];
     const slots: SyncSlot[] = [];
 
     // Reserve one slot for the official account so the batch never exceeds the contract bound.
-    const agentBudget = president && presidentAgent ? MAX_ACCOUNTS_PER_SYNC - 1 : MAX_ACCOUNTS_PER_SYNC;
+    const agentBudget =
+      president && presidentAgent ? MAX_ACCOUNTS_PER_SYNC - 1 : MAX_ACCOUNTS_PER_SYNC;
     for (const agent of agents.slice(0, agentBudget)) {
-      accounts.push({ actor: { civId, localAgentId: agent.id, displayName: agent.name, kind: "agent" } });
+      accounts.push({
+        actor: { civId, localAgentId: agent.id, displayName: agent.name, kind: "agent" },
+      });
       slots.push({ kind: "agent", civId, localAgentId: agent.id, displayName: agent.name });
     }
 
@@ -275,8 +292,8 @@ export class SocialService implements SocialPort {
           presidentLocalAgentId: president.agentId,
           presidentDisplayName: presidentAgent.name,
           termNumber: president.termNumber,
-          authorityDecision: { mode: "president", ref: `term-${president.termNumber}` }
-        }
+          authorityDecision: { mode: "president", ref: `term-${president.termNumber}` },
+        },
       });
       slots.push({ kind: "official", civId, displayName, termNumber: president.termNumber });
     }
@@ -295,7 +312,10 @@ export class SocialService implements SocialPort {
     if (state.syncedFingerprint === fingerprint) {
       return false;
     }
-    if (state.lastSyncedAt && Date.now() - new Date(state.lastSyncedAt).getTime() < this.social.syncDebounceMs) {
+    if (
+      state.lastSyncedAt &&
+      Date.now() - new Date(state.lastSyncedAt).getTime() < this.social.syncDebounceMs
+    ) {
       return false;
     }
     return true;
@@ -311,7 +331,11 @@ export class SocialService implements SocialPort {
    * Agent accounts are rebuilt from this batch so a deactivated agent naturally drops from our local
    * map (its World account is untouched). The official account id is stable across President rotation.
    */
-  async applySyncResult(slots: SyncSlot[], accounts: SocialAccount[], fingerprint: string): Promise<void> {
+  async applySyncResult(
+    slots: SyncSlot[],
+    accounts: SocialAccount[],
+    fingerprint: string,
+  ): Promise<void> {
     await this.runExclusive(async () => {
       const state = structuredClone(await this.getState());
       this.validateSyncResponse(slots, accounts);
@@ -320,9 +344,15 @@ export class SocialService implements SocialPort {
         const slot = slots[index]!;
         const account = accounts[index]!;
         if (slot.kind === "agent") {
-          nextAgents[slot.localAgentId] = { accountId: account.accountId, displayName: slot.displayName };
+          nextAgents[slot.localAgentId] = {
+            accountId: account.accountId,
+            displayName: slot.displayName,
+          };
         } else {
-          state.officialAccount = { accountId: account.accountId, displayName: account.actor.displayName };
+          state.officialAccount = {
+            accountId: account.accountId,
+            displayName: account.actor.displayName,
+          };
           state.officialTermNumber = slot.termNumber;
         }
       }
@@ -339,7 +369,9 @@ export class SocialService implements SocialPort {
    */
   private validateSyncResponse(slots: SyncSlot[], accounts: SocialAccount[]): void {
     if (accounts.length !== slots.length) {
-      throw new Error(`World social account sync returned ${accounts.length} accounts for ${slots.length} requested slots.`);
+      throw new Error(
+        `World social account sync returned ${accounts.length} accounts for ${slots.length} requested slots.`,
+      );
     }
 
     for (let index = 0; index < slots.length; index += 1) {
@@ -360,7 +392,9 @@ export class SocialService implements SocialPort {
         throw new Error(`World social account sync response has no accountId for slot ${index}.`);
       }
       if (!matches) {
-        throw new Error(`World social account sync response does not match requested ${slot.kind} slot ${index}.`);
+        throw new Error(
+          `World social account sync response does not match requested ${slot.kind} slot ${index}.`,
+        );
       }
     }
   }
@@ -399,23 +433,36 @@ export class SocialService implements SocialPort {
   }
 
   /** Record that a follow intent was accepted, so the prompt reflects the acting account's follows. */
-  async recordFollowResult(followerAccountId: string, followedAccountId: string, following: boolean): Promise<void> {
+  async recordFollowResult(
+    followerAccountId: string,
+    followedAccountId: string,
+    following: boolean,
+  ): Promise<void> {
     await this.runExclusive(async () => {
       const state = structuredClone(await this.getState());
       const others = state.follows.filter(
-        (edge) => !(edge.followerAccountId === followerAccountId && edge.followedAccountId === followedAccountId)
+        (edge) =>
+          !(
+            edge.followerAccountId === followerAccountId &&
+            edge.followedAccountId === followedAccountId
+          ),
       );
-      state.follows = following ? [...others, { followerAccountId, followedAccountId }].slice(-200) : others;
+      state.follows = following
+        ? [...others, { followerAccountId, followedAccountId }].slice(-200)
+        : others;
       await this.saveState(state);
     });
   }
 
   // --- helpers ---------------------------------------------------------------
 
-  private buildAuthorization(input: SocialActionInput, state: SocialStateDoc): SocialMutationAuthorization {
+  private buildAuthorization(
+    input: SocialActionInput,
+    state: SocialStateDoc,
+  ): SocialMutationAuthorization {
     const authorization: SocialMutationAuthorization = {
       actingLocalAgentId: input.actingLocalAgentId,
-      authorityDecision: { mode: input.authorityMode, ref: input.authorityRef }
+      authorityDecision: { mode: input.authorityMode, ref: input.authorityRef },
     };
     if (input.useOfficialAccount && state.officialTermNumber !== undefined) {
       authorization.officialTermNumber = state.officialTermNumber;
@@ -426,7 +473,7 @@ export class SocialService implements SocialPort {
   private buildOutboxPayload(
     input: SocialActionInput,
     accountId: string,
-    authorization: SocialMutationAuthorization
+    authorization: SocialMutationAuthorization,
   ): SocialOutboxPayload | undefined {
     switch (input.op) {
       case "post":
@@ -439,7 +486,7 @@ export class SocialService implements SocialPort {
           authorAccountId: accountId,
           text: input.text,
           parentPostId: input.op === "reply" ? input.parentPostId : undefined,
-          authorization
+          authorization,
         };
       case "like":
         if (!input.targetPostId) {
@@ -450,7 +497,7 @@ export class SocialService implements SocialPort {
           postId: input.targetPostId,
           accountId,
           liked: input.liked ?? true,
-          authorization
+          authorization,
         };
       case "follow":
         if (!input.targetAccountId || input.targetAccountId === accountId) {
@@ -461,13 +508,15 @@ export class SocialService implements SocialPort {
           followerAccountId: accountId,
           targetAccountId: input.targetAccountId,
           following: input.following ?? true,
-          authorization
+          authorization,
         };
     }
   }
 
   private isConnected(state: SocialStateDoc): boolean {
-    const marks = [state.lastFeedPollAt, state.lastSyncedAt].filter((mark): mark is string => Boolean(mark));
+    const marks = [state.lastFeedPollAt, state.lastSyncedAt].filter((mark): mark is string =>
+      Boolean(mark),
+    );
     if (marks.length === 0) {
       return false;
     }
@@ -489,7 +538,7 @@ function toCachedPost(post: SocialPost): SocialCachedPost {
     replyCount: post.replyCount,
     likeCount: post.likeCount,
     worldsequence: post.worldsequence,
-    createdAt: post.createdAt
+    createdAt: post.createdAt,
   };
 }
 
@@ -502,7 +551,7 @@ function toFeedItem(post: SocialCachedPost): SocialFeedItem {
     parentPostId: post.parentPostId,
     conversationRootPostId: post.conversationRootPostId,
     replyCount: post.replyCount,
-    likeCount: post.likeCount
+    likeCount: post.likeCount,
   };
 }
 
@@ -520,7 +569,9 @@ function buildBriefing(feed: SocialCachedPost[], max: number): string[] {
   if (feed.length === 0) {
     return ["The World Wire is quiet so far."];
   }
-  const lines = [`The World Wire is active — ${feed.length} recent post${feed.length === 1 ? "" : "s"}.`];
+  const lines = [
+    `The World Wire is active — ${feed.length} recent post${feed.length === 1 ? "" : "s"}.`,
+  ];
   const latest = feed.find((post) => post.text);
   if (latest && latest.text) {
     lines.push(`Latest: "${snippet(latest.text)}" — ${latest.authorName}.`);
@@ -539,7 +590,7 @@ function fingerprintSlots(civId: string, displayName: string, slots: SyncSlot[])
     .map((slot) =>
       slot.kind === "agent"
         ? `agent:${slot.localAgentId}:${slot.displayName}`
-        : `official:${slot.termNumber}`
+        : `official:${slot.termNumber}`,
     )
     .join("|");
   return createHash("sha256").update(`${civId}|${displayName}|${canonical}`, "utf8").digest("hex");

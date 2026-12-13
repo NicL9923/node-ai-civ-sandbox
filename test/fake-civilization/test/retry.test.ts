@@ -8,10 +8,11 @@ import {
 } from "../src/transport.js";
 import { WorldFederationDriver } from "../src/world-client.js";
 
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), {
-  status,
-  headers: { "content-type": "application/json" },
-});
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
 describe("signed request retries", () => {
   it("reuses body and idempotency key while refreshing nonce on each attempt", async () => {
@@ -37,12 +38,22 @@ describe("signed request retries", () => {
       credentials: () => ({ civId: "civ_aurora", keyId: "key_aurora", secret: "shared-secret" }),
       clock: { now: () => new Date("2026-01-01T00:00:00.000Z") },
       nonceSource: { next: () => `nonce-${++nonce}` },
-      sleeper: { sleep: async (milliseconds) => { delays.push(milliseconds); } },
+      sleeper: {
+        sleep: async (milliseconds) => {
+          delays.push(milliseconds);
+        },
+      },
       retry: { maxAttempts: 2, initialDelayMs: 10, maxDelayMs: 10 },
     });
     await driver.pushEvents("civ_aurora", { events: [] }, "events-1");
-    expect(transport.journal.map((entry) => entry.headers["x-nonce"])).toEqual(["nonce-1", "nonce-2"]);
-    expect(transport.journal.map((entry) => entry.headers["idempotency-key"])).toEqual(["events-1", "events-1"]);
+    expect(transport.journal.map((entry) => entry.headers["x-nonce"])).toEqual([
+      "nonce-1",
+      "nonce-2",
+    ]);
+    expect(transport.journal.map((entry) => entry.headers["idempotency-key"])).toEqual([
+      "events-1",
+      "events-1",
+    ]);
     expect(delays).toEqual([10]);
   });
 
@@ -73,7 +84,9 @@ describe("signed request retries", () => {
         updatedAt: "2026-01-01T00:00:00.000Z",
       },
     });
-    expect(transport.journal.every((entry) => entry.headers["idempotency-key"] === undefined)).toBe(true);
+    expect(transport.journal.every((entry) => entry.headers["idempotency-key"] === undefined)).toBe(
+      true,
+    );
   });
 });
 
@@ -82,7 +95,9 @@ describe("retry classification", () => {
   const sleeper = { sleep: async () => undefined };
   const success = new Response(null, { status: 204 });
 
-  async function classify(first: Response | Error): Promise<{ attempts: number; response?: Response; error?: unknown }> {
+  async function classify(
+    first: Response | Error,
+  ): Promise<{ attempts: number; response?: Response; error?: unknown }> {
     let attempts = 0;
     const transport: WorldTransport = {
       send: async () => {
@@ -173,12 +188,14 @@ describe("retry classification", () => {
         return new Response(null, { status: 503 });
       },
     };
-    await expect(sendWithRetry(
-      async () => new Request("https://world.test/world/v1/events"),
-      transport,
-      policy,
-      sleeper,
-    )).rejects.toBeInstanceOf(RetryExhaustedError);
+    await expect(
+      sendWithRetry(
+        async () => new Request("https://world.test/world/v1/events"),
+        transport,
+        policy,
+        sleeper,
+      ),
+    ).rejects.toBeInstanceOf(RetryExhaustedError);
     expect(attempts).toBe(2);
   });
 
@@ -191,20 +208,26 @@ describe("retry classification", () => {
         throw localError;
       },
     };
-    await expect(sendWithRetry(
-      async () => { throw localError; },
-      transport,
-      policy,
-      sleeper,
-    )).rejects.toBe(localError);
+    await expect(
+      sendWithRetry(
+        async () => {
+          throw localError;
+        },
+        transport,
+        policy,
+        sleeper,
+      ),
+    ).rejects.toBe(localError);
     expect(transportAttempts).toBe(0);
 
-    await expect(sendWithRetry(
-      async () => new Request("https://world.test/world/v1/events"),
-      transport,
-      policy,
-      sleeper,
-    )).rejects.toBe(localError);
+    await expect(
+      sendWithRetry(
+        async () => new Request("https://world.test/world/v1/events"),
+        transport,
+        policy,
+        sleeper,
+      ),
+    ).rejects.toBe(localError);
     expect(transportAttempts).toBe(1);
   });
 });
@@ -232,7 +255,11 @@ describe("Retry-After handling", () => {
       async () => new Request("https://world.test/world/v1/events"),
       transport,
       { maxAttempts: 2, initialDelayMs: 25, maxDelayMs },
-      { sleep: async (milliseconds) => { delays.push(milliseconds); } },
+      {
+        sleep: async (milliseconds) => {
+          delays.push(milliseconds);
+        },
+      },
       { now: () => now },
     );
     expect(delays).toEqual([expectedDelay]);
@@ -252,19 +279,22 @@ describe("Retry-After handling", () => {
       path: "/world/v1/social/posts/post-1/likes/acct-1",
       body,
       headers: { "Idempotency-Key": "like-1" },
-      reply: new Response(JSON.stringify({
-        type: "about:blank",
-        title: "Rate limited",
-        status: 429,
-        code: "rate_limited",
-        retryable: true,
-      }), {
-        status: 429,
-        headers: {
-          "content-type": "application/problem+json",
-          "retry-after": "2",
+      reply: new Response(
+        JSON.stringify({
+          type: "about:blank",
+          title: "Rate limited",
+          status: 429,
+          code: "rate_limited",
+          retryable: true,
+        }),
+        {
+          status: 429,
+          headers: {
+            "content-type": "application/problem+json",
+            "retry-after": "2",
+          },
         },
-      }),
+      ),
     });
     transport.enqueue({
       method: "PUT",
@@ -290,7 +320,11 @@ describe("Retry-After handling", () => {
       credentials: () => ({ civId: "civ_aurora", keyId: "key_aurora", secret: "shared-secret" }),
       clock: { now: () => now },
       nonceSource: { next: () => `social-nonce-${++nonce}` },
-      sleeper: { sleep: async (milliseconds) => { delays.push(milliseconds); } },
+      sleeper: {
+        sleep: async (milliseconds) => {
+          delays.push(milliseconds);
+        },
+      },
       retry: { maxAttempts: 2 },
       signingHooks: {
         afterSign: (request) => {
@@ -299,13 +333,18 @@ describe("Retry-After handling", () => {
       },
     });
 
-    await driver.setSocialPostLike("post-1", "acct-1", {
-      liked: true,
-      authorization: {
-        actingLocalAgentId: "agent-1",
-        authorityDecision: { mode: "delegated", ref: "like-1" },
+    await driver.setSocialPostLike(
+      "post-1",
+      "acct-1",
+      {
+        liked: true,
+        authorization: {
+          actingLocalAgentId: "agent-1",
+          authorityDecision: { mode: "delegated", ref: "like-1" },
+        },
       },
-    }, "like-1");
+      "like-1",
+    );
 
     expect(delays).toEqual([2_000]);
     expect(transport.journal.map((entry) => entry.headers["x-nonce"])).toEqual([

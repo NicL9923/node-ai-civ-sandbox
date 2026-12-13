@@ -111,7 +111,9 @@ function toSeq(value: string | null | undefined): bigint | null {
  * catch-up overlap via the shared sequence floor, and reconnect with exponential backoff + jitter.
  */
 export class WorldEventStream {
-  private readonly opts: Required<Omit<EventStreamOptions, "getAfter" | "getSeqFloor" | "onCursor">> & {
+  private readonly opts: Required<
+    Omit<EventStreamOptions, "getAfter" | "getSeqFloor" | "onCursor">
+  > & {
     getAfter: () => string | undefined;
     getSeqFloor: () => bigint;
     onCursor: (cursor: string) => void;

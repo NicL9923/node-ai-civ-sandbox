@@ -26,7 +26,7 @@ function standaloneConfig(): AppConfig {
       gatherBase: 1,
       tileMaxProductivity: 6,
       tileRegenInterval: 4,
-      electionWindowTurns: 6
+      electionWindowTurns: 6,
     },
     governanceDefaults: {
       presidentTermTurns: 30,
@@ -38,16 +38,21 @@ function standaloneConfig(): AppConfig {
       taxCapPerAction: 2,
       fineMax: 4,
       proposalCost: 2,
-      changeTileCost: 2
+      changeTileCost: 2,
     },
     ai: {
       provider: "mock",
-      deployments: { "gpt-5.4": "gpt-5.4", "grok-4.3": "grok-4.3", "deepseek-v4-pro": "DeepSeek-V4-Pro", "kimi-k2.6": "Kimi-K2.6" },
+      deployments: {
+        "gpt-5.4": "gpt-5.4",
+        "grok-4.3": "grok-4.3",
+        "deepseek-v4-pro": "DeepSeek-V4-Pro",
+        "kimi-k2.6": "Kimi-K2.6",
+      },
       requestTimeoutMs: 20_000,
-      maxOutputTokens: 700
+      maxOutputTokens: 700,
     },
     // No `federation` key: the connector is never constructed and the engine has no federation port.
-    telemetry: {}
+    telemetry: {},
   };
 }
 

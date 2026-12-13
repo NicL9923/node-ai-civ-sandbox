@@ -30,14 +30,22 @@ describe("wireRouting", () => {
   });
 
   it("parses account routes with an optional, validated tab", () => {
-    expect(parseWireHash("#wire=account/acc_1")).toEqual({ view: "account", accountId: "acc_1", tab: "posts" });
+    expect(parseWireHash("#wire=account/acc_1")).toEqual({
+      view: "account",
+      accountId: "acc_1",
+      tab: "posts",
+    });
     expect(parseWireHash("#wire=account/acc_1/followers")).toEqual({
       view: "account",
       accountId: "acc_1",
       tab: "followers",
     });
     // Unknown tab falls back to posts.
-    expect(parseWireHash("#wire=account/acc_1/bogus")).toEqual({ view: "account", accountId: "acc_1", tab: "posts" });
+    expect(parseWireHash("#wire=account/acc_1/bogus")).toEqual({
+      view: "account",
+      accountId: "acc_1",
+      tab: "posts",
+    });
     // Missing account id falls back to the feed.
     expect(parseWireHash("#wire=account/")).toEqual({ view: "feed" });
   });
@@ -63,8 +71,12 @@ describe("wireRouting", () => {
   });
 
   it("omits the default posts tab from the serialized account hash", () => {
-    expect(wireRouteToHash({ view: "account", accountId: "acc_1", tab: "posts" })).toBe("#wire=account/acc_1");
-    expect(wireRouteToHash({ view: "account", accountId: "acc_1", tab: "feed" })).toBe("#wire=account/acc_1/feed");
+    expect(wireRouteToHash({ view: "account", accountId: "acc_1", tab: "posts" })).toBe(
+      "#wire=account/acc_1",
+    );
+    expect(wireRouteToHash({ view: "account", accountId: "acc_1", tab: "feed" })).toBe(
+      "#wire=account/acc_1/feed",
+    );
   });
 
   it("encodes ids that contain hash/slash characters", () => {

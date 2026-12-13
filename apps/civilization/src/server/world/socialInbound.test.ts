@@ -19,13 +19,21 @@ function federationConfig(): FederationConfig {
     heartbeatIntervalMs: 30_000,
     pollIntervalMs: 10_000,
     outboxIntervalMs: 5_000,
-    social: defaultSocialConfig({ enabled: true })
+    social: defaultSocialConfig({ enabled: true }),
   };
 }
 
 function seedSimulation(): Simulation {
   const now = new Date(0).toISOString();
-  return { id: SIM_ID, turn: 7, running: true, createdAt: now, updatedAt: now, governance: { treasury: 0, params: {} as never, laws: [], violations: [] }, config: {} as never };
+  return {
+    id: SIM_ID,
+    turn: 7,
+    running: true,
+    createdAt: now,
+    updatedAt: now,
+    governance: { treasury: 0, params: {} as never, laws: [], violations: [] },
+    config: {} as never,
+  };
 }
 
 function socialCommand(): Command {
@@ -37,7 +45,7 @@ function socialCommand(): Command {
     datacontenttype: "application/json",
     commandid: "cmd-soc",
     idempotencykey: "idem-soc-1",
-    data: { post: { postId: "p1" } }
+    data: { post: { postId: "p1" } },
   } as Command;
 }
 
@@ -50,7 +58,7 @@ function unknownCommand(): Command {
     datacontenttype: "application/json",
     commandid: "cmd-x",
     idempotencykey: "idem-x",
-    data: {}
+    data: {},
   } as Command;
 }
 

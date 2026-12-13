@@ -5,14 +5,14 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: "dist/client",
-    emptyOutDir: true
+    emptyOutDir: true,
   },
   test: {
-    exclude: ["node_modules/**", "dist/**"]
+    exclude: ["node_modules/**", "dist/**"],
   },
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:3000"
-    }
-  }
+      "/api": "http://127.0.0.1:3000",
+    },
+  },
 });

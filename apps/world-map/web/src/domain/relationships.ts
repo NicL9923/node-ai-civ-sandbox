@@ -54,7 +54,9 @@ export function trustWeight(trust: number): number {
 export function edgeTreatment(rel: Relationship): EdgeTreatment {
   const stance = (rel.stance ?? "neutral") as RelationshipStance & string;
   const known = Object.prototype.hasOwnProperty.call(KNOWN, stance);
-  const spec = known ? KNOWN[stance] : { pattern: "dotted" as EdgePattern, blurb: "dotted line (unrecognized stance)" };
+  const spec = known
+    ? KNOWN[stance]
+    : { pattern: "dotted" as EdgePattern, blurb: "dotted line (unrecognized stance)" };
   const threat = typeof rel.threat === "number" ? rel.threat : 0;
   const emphasis: "threat" | "none" = threat >= HIGH_THREAT ? "threat" : "none";
 

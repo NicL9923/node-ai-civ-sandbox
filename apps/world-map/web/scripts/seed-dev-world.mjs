@@ -17,7 +17,10 @@ function rfc3986Encode(value) {
   let out = "";
   for (const byte of Buffer.from(value, "utf8")) {
     const ch = String.fromCharCode(byte);
-    out += byte < 128 && UNRESERVED.test(ch) ? ch : "%" + byte.toString(16).toUpperCase().padStart(2, "0");
+    out +=
+      byte < 128 && UNRESERVED.test(ch)
+        ? ch
+        : "%" + byte.toString(16).toUpperCase().padStart(2, "0");
   }
   return out;
 }
@@ -30,9 +33,14 @@ function canonicalQuery(rawQuery) {
       const eq = pair.indexOf("=");
       const k = eq >= 0 ? pair.slice(0, eq) : pair;
       const v = eq >= 0 ? pair.slice(eq + 1) : "";
-      return [rfc3986Encode(decodeURIComponent(k.replace(/\+/g, " "))), rfc3986Encode(decodeURIComponent(v.replace(/\+/g, " ")))];
+      return [
+        rfc3986Encode(decodeURIComponent(k.replace(/\+/g, " "))),
+        rfc3986Encode(decodeURIComponent(v.replace(/\+/g, " "))),
+      ];
     });
-  pairs.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+  pairs.sort((a, b) =>
+    a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0,
+  );
   return pairs.map(([k, v]) => `${k}=${v}`).join("&");
 }
 function sha256Hex(body) {
@@ -41,7 +49,10 @@ function sha256Hex(body) {
 function base64Url(buf) {
   return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-function sign({ civId, keyId, timestamp, nonce, idempotencyKey, method, path, query, body }, secret) {
+function sign(
+  { civId, keyId, timestamp, nonce, idempotencyKey, method, path, query, body },
+  secret,
+) {
   const canonical = [
     PROTOCOL,
     civId,
@@ -54,7 +65,11 @@ function sign({ civId, keyId, timestamp, nonce, idempotencyKey, method, path, qu
     canonicalQuery(query),
     sha256Hex(body),
   ].join("\n");
-  return base64Url(createHmac("sha256", Buffer.from(secret, "utf8")).update(Buffer.from(canonical, "utf8")).digest());
+  return base64Url(
+    createHmac("sha256", Buffer.from(secret, "utf8"))
+      .update(Buffer.from(canonical, "utf8"))
+      .digest(),
+  );
 }
 
 async function signedPost(path, bodyObj, civ, { idempotencyKey = "" } = {}) {
@@ -62,7 +77,17 @@ async function signedPost(path, bodyObj, civ, { idempotencyKey = "" } = {}) {
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const nonce = randomUUID().replace(/-/g, "");
   const signature = sign(
-    { civId: civ.civId, keyId: civ.keyId, timestamp, nonce, idempotencyKey, method: "POST", path, query: "", body },
+    {
+      civId: civ.civId,
+      keyId: civ.keyId,
+      timestamp,
+      nonce,
+      idempotencyKey,
+      method: "POST",
+      path,
+      query: "",
+      body,
+    },
     civ.secret,
   );
   const headers = {
@@ -80,10 +105,46 @@ async function signedPost(path, bodyObj, civ, { idempotencyKey = "" } = {}) {
 }
 
 const CIVS = [
-  { token: "dev-onboard-aurora", civId: "civ_aurora", keyId: "key_dev", secret: "dev-secret-aurora-0000000000000000", displayName: "Republic of Aurora", president: "Silas Vane", population: 4_200_000, treasury: 128_000 },
-  { token: "dev-onboard-borealis", civId: "civ_borealis", keyId: "key_dev", secret: "dev-secret-borealis-000000000000000", displayName: "Borealis Concord", president: "Mira Holt", population: 2_750_000, treasury: 61_000 },
-  { token: "dev-onboard-cinder", civId: "civ_cinder", keyId: "key_dev", secret: "dev-secret-cinder-00000000000000000", displayName: "Cinder League", president: "Rax Okonkwo", population: 6_100_000, treasury: 240_000 },
-  { token: "dev-onboard-delta", civId: "civ_delta", keyId: "key_dev", secret: "dev-secret-delta-000000000000000000", displayName: "Delta Assembly", president: "Ana Perez", population: 1_100_000, treasury: 18_500 },
+  {
+    token: "dev-onboard-aurora",
+    civId: "civ_aurora",
+    keyId: "key_dev",
+    secret: "dev-secret-aurora-0000000000000000",
+    displayName: "Republic of Aurora",
+    president: "Silas Vane",
+    population: 4_200_000,
+    treasury: 128_000,
+  },
+  {
+    token: "dev-onboard-borealis",
+    civId: "civ_borealis",
+    keyId: "key_dev",
+    secret: "dev-secret-borealis-000000000000000",
+    displayName: "Borealis Concord",
+    president: "Mira Holt",
+    population: 2_750_000,
+    treasury: 61_000,
+  },
+  {
+    token: "dev-onboard-cinder",
+    civId: "civ_cinder",
+    keyId: "key_dev",
+    secret: "dev-secret-cinder-00000000000000000",
+    displayName: "Cinder League",
+    president: "Rax Okonkwo",
+    population: 6_100_000,
+    treasury: 240_000,
+  },
+  {
+    token: "dev-onboard-delta",
+    civId: "civ_delta",
+    keyId: "key_dev",
+    secret: "dev-secret-delta-000000000000000000",
+    displayName: "Delta Assembly",
+    president: "Ana Perez",
+    population: 1_100_000,
+    treasury: 18_500,
+  },
 ];
 
 async function register(civ) {
@@ -93,7 +154,10 @@ async function register(civ) {
     body: JSON.stringify({
       onboardingToken: civ.token,
       displayName: civ.displayName,
-      capabilities: { protocolVersion: PROJECTION_PROTOCOL, supportedInteractionKinds: ["contact", "message"] },
+      capabilities: {
+        protocolVersion: PROJECTION_PROTOCOL,
+        supportedInteractionKinds: ["contact", "message"],
+      },
       contact: "ops@example.test",
     }),
   });
@@ -127,7 +191,10 @@ async function interact(from, to, kind, publicNarrative, payload) {
     kind,
     source: from.civId,
     target: to.civId,
-    authorityDecision: { mode: "president", ref: `decree_${Math.floor(Math.random() * 900 + 100)}` },
+    authorityDecision: {
+      mode: "president",
+      ref: `decree_${Math.floor(Math.random() * 900 + 100)}`,
+    },
     publicNarrative,
     payload,
   };
@@ -142,13 +209,33 @@ async function main() {
   for (const civ of CIVS) await heartbeat(civ, 40 + Math.floor(Math.random() * 10));
 
   const [aurora, borealis, cinder, delta] = CIVS;
-  await interact(aurora, borealis, "contact", "Aurora extends a formal greeting to Borealis.", { greeting: "Greetings from Aurora.", purpose: "diplomacy" });
-  await interact(borealis, aurora, "message", "Borealis welcomes Aurora's overture.", { subject: "Re: Greetings", body: "We welcome further talks." });
-  await interact(cinder, delta, "contact", "Cinder issues a stern demarche to Delta.", { greeting: "Cinder demands account for border incursions.", purpose: "grievance" });
-  await interact(aurora, cinder, "message", "Aurora proposes a joint trade corridor with Cinder. The corridor would run along the eastern reach, linking the two economies through a series of guarded waystations, shared customs protocols, and a jointly administered arbitration council intended to keep tariffs predictable and disputes small; both presidents have signalled cautious optimism pending review by their assemblies.", { subject: "Trade corridor", body: "Shall we open a corridor along the eastern reach?" });
-  await interact(delta, borealis, "contact", "Delta seeks protection guarantees from Borealis.", { greeting: "Delta requests mutual defense talks.", purpose: "security" });
+  await interact(aurora, borealis, "contact", "Aurora extends a formal greeting to Borealis.", {
+    greeting: "Greetings from Aurora.",
+    purpose: "diplomacy",
+  });
+  await interact(borealis, aurora, "message", "Borealis welcomes Aurora's overture.", {
+    subject: "Re: Greetings",
+    body: "We welcome further talks.",
+  });
+  await interact(cinder, delta, "contact", "Cinder issues a stern demarche to Delta.", {
+    greeting: "Cinder demands account for border incursions.",
+    purpose: "grievance",
+  });
+  await interact(
+    aurora,
+    cinder,
+    "message",
+    "Aurora proposes a joint trade corridor with Cinder. The corridor would run along the eastern reach, linking the two economies through a series of guarded waystations, shared customs protocols, and a jointly administered arbitration council intended to keep tariffs predictable and disputes small; both presidents have signalled cautious optimism pending review by their assemblies.",
+    { subject: "Trade corridor", body: "Shall we open a corridor along the eastern reach?" },
+  );
+  await interact(delta, borealis, "contact", "Delta seeks protection guarantees from Borealis.", {
+    greeting: "Delta requests mutual defense talks.",
+    purpose: "security",
+  });
 
-  console.log("\nDone. Interactions process asynchronously — give the World a second, then load the UI.");
+  console.log(
+    "\nDone. Interactions process asynchronously — give the World a second, then load the UI.",
+  );
 }
 
 main().catch((err) => {

@@ -3,24 +3,71 @@ import type { Scenario } from "./types.js";
 import { ScenarioDefinitionError } from "./types.js";
 
 const operations = new Set([
-  "register", "heartbeat", "pushEvents", "pull", "sync", "ack", "submitInteraction",
-  "getInteraction", "getCivilization", "listCivilizations", "listRelationships", "listEvents",
-  "syncSocialAccounts", "getSocialAccount", "listSocialAccountPosts", "listSocialFollowingFeed",
-  "listSocialFollowers", "listSocialFollowing", "setSocialFollow", "listSocialGlobalFeed",
-  "createSocialPost", "getSocialPost", "getSocialThread", "tombstoneSocialPost",
+  "register",
+  "heartbeat",
+  "pushEvents",
+  "pull",
+  "sync",
+  "ack",
+  "submitInteraction",
+  "getInteraction",
+  "getCivilization",
+  "listCivilizations",
+  "listRelationships",
+  "listEvents",
+  "syncSocialAccounts",
+  "getSocialAccount",
+  "listSocialAccountPosts",
+  "listSocialFollowingFeed",
+  "listSocialFollowers",
+  "listSocialFollowing",
+  "setSocialFollow",
+  "listSocialGlobalFeed",
+  "createSocialPost",
+  "getSocialPost",
+  "getSocialThread",
+  "tombstoneSocialPost",
   "setSocialPostLike",
-  "setOnline", "setAuthFault", "replay", "assert", "arrange",
+  "setOnline",
+  "setAuthFault",
+  "replay",
+  "assert",
+  "arrange",
 ]);
 const networkOperations = new Set([
-  "register", "heartbeat", "pushEvents", "pull", "sync", "ack", "submitInteraction",
-  "getInteraction", "getCivilization", "listCivilizations", "listRelationships", "listEvents",
-  "syncSocialAccounts", "getSocialAccount", "listSocialAccountPosts", "listSocialFollowingFeed",
-  "listSocialFollowers", "listSocialFollowing", "setSocialFollow", "listSocialGlobalFeed",
-  "createSocialPost", "getSocialPost", "getSocialThread", "tombstoneSocialPost",
+  "register",
+  "heartbeat",
+  "pushEvents",
+  "pull",
+  "sync",
+  "ack",
+  "submitInteraction",
+  "getInteraction",
+  "getCivilization",
+  "listCivilizations",
+  "listRelationships",
+  "listEvents",
+  "syncSocialAccounts",
+  "getSocialAccount",
+  "listSocialAccountPosts",
+  "listSocialFollowingFeed",
+  "listSocialFollowers",
+  "listSocialFollowing",
+  "setSocialFollow",
+  "listSocialGlobalFeed",
+  "createSocialPost",
+  "getSocialPost",
+  "getSocialThread",
+  "tombstoneSocialPost",
   "setSocialPostLike",
 ]);
 const signingFaults = new Set([
-  "none", "invalid-signature", "stale-timestamp", "reused-nonce", "body-tamper", "wrong-civ-id",
+  "none",
+  "invalid-signature",
+  "stale-timestamp",
+  "reused-nonce",
+  "body-tamper",
+  "wrong-civ-id",
 ]);
 const commonNetworkFields = ["id", "op", "actor", "saveAs", "expectError"];
 
@@ -33,11 +80,13 @@ function invalid(message: string): never {
 }
 
 function nonEmptyString(value: unknown, field: string): asserts value is string {
-  if (typeof value !== "string" || value.trim().length === 0) invalid(`${field} must be a non-empty string`);
+  if (typeof value !== "string" || value.trim().length === 0)
+    invalid(`${field} must be a non-empty string`);
 }
 
 function positiveInteger(value: unknown, field: string): asserts value is number {
-  if (!Number.isInteger(value) || (value as number) <= 0) invalid(`${field} must be a positive integer`);
+  if (!Number.isInteger(value) || (value as number) <= 0)
+    invalid(`${field} must be a positive integer`);
 }
 
 function boundedInteger(
@@ -69,7 +118,8 @@ function valueReference(value: unknown, field: string): boolean {
   if (!isRecord(value) || !Object.hasOwn(value, "valueFrom")) return false;
   exactKeys(value, ["valueFrom"], field);
   nonEmptyString(value.valueFrom, `${field}.valueFrom`);
-  if (!value.valueFrom.startsWith("/")) invalid(`${field}.valueFrom must be an absolute JSON Pointer`);
+  if (!value.valueFrom.startsWith("/"))
+    invalid(`${field}.valueFrom must be an absolute JSON Pointer`);
   return true;
 }
 
@@ -82,18 +132,12 @@ function optionalInputString(value: unknown, field: string): void {
 }
 
 function inputBoolean(value: unknown, field: string): void {
-  if (!valueReference(value, field) && typeof value !== "boolean") invalid(`${field} must be a boolean or value reference`);
-}
-
-function inputPositiveInteger(value: unknown, field: string): void {
-  if (!valueReference(value, field)) positiveInteger(value, field);
+  if (!valueReference(value, field) && typeof value !== "boolean")
+    invalid(`${field} must be a boolean or value reference`);
 }
 
 function inputNonNegativeInteger(value: unknown, field: string): void {
-  if (
-    !valueReference(value, field)
-    && (!Number.isInteger(value) || (value as number) < 0)
-  ) {
+  if (!valueReference(value, field) && (!Number.isInteger(value) || (value as number) < 0)) {
     invalid(`${field} must be a non-negative integer or value reference`);
   }
 }
@@ -101,27 +145,37 @@ function inputNonNegativeInteger(value: unknown, field: string): void {
 function validateExpectedError(value: unknown): void {
   if (!isRecord(value)) invalid("expectError must be an object");
   exactKeys(value, ["status", "code"], "expectError");
-  if (value.status === undefined && value.code === undefined) invalid("expectError must specify status or code");
+  if (value.status === undefined && value.code === undefined)
+    invalid("expectError must specify status or code");
   if (value.status !== undefined) boundedInteger(value.status, "expectError.status", 100, 599);
   optionalNonEmptyString(value.code, "expectError.code");
 }
 
 function validateCapabilities(value: unknown, actorName: string): void {
   if (!isRecord(value)) invalid(`actors.${actorName}.capabilities must be an object`);
-  exactKeys(value, ["protocolVersion", "supportedInteractionKinds", "maxEventBatchSize", "features"], `actors.${actorName}.capabilities`);
+  exactKeys(
+    value,
+    ["protocolVersion", "supportedInteractionKinds", "maxEventBatchSize", "features"],
+    `actors.${actorName}.capabilities`,
+  );
   nonEmptyString(value.protocolVersion, `actors.${actorName}.capabilities.protocolVersion`);
   if (
-    !Array.isArray(value.supportedInteractionKinds)
-    || value.supportedInteractionKinds.some((kind) => typeof kind !== "string" || kind.trim().length === 0)
+    !Array.isArray(value.supportedInteractionKinds) ||
+    value.supportedInteractionKinds.some(
+      (kind) => typeof kind !== "string" || kind.trim().length === 0,
+    )
   ) {
-    invalid(`actors.${actorName}.capabilities.supportedInteractionKinds must be an array of non-empty strings`);
+    invalid(
+      `actors.${actorName}.capabilities.supportedInteractionKinds must be an array of non-empty strings`,
+    );
   }
   if (value.maxEventBatchSize !== undefined) {
     positiveInteger(value.maxEventBatchSize, `actors.${actorName}.capabilities.maxEventBatchSize`);
   }
   if (
-    value.features !== undefined
-    && (!Array.isArray(value.features) || value.features.some((feature) => typeof feature !== "string" || feature.trim().length === 0))
+    value.features !== undefined &&
+    (!Array.isArray(value.features) ||
+      value.features.some((feature) => typeof feature !== "string" || feature.trim().length === 0))
   ) {
     invalid(`actors.${actorName}.capabilities.features must be an array of non-empty strings`);
   }
@@ -159,11 +213,16 @@ function validateInteractionRequest(value: unknown): void {
   nonEmptyString(value.kind, "submitInteraction.request.kind");
   nonEmptyString(value.source, "submitInteraction.request.source");
   nonEmptyString(value.target, "submitInteraction.request.target");
-  if (!isRecord(value.authorityDecision)) invalid("submitInteraction.request.authorityDecision must be an object");
+  if (!isRecord(value.authorityDecision))
+    invalid("submitInteraction.request.authorityDecision must be an object");
   nonEmptyString(value.authorityDecision.mode, "submitInteraction.request.authorityDecision.mode");
 }
 
-function validatePagination(step: Record<string, unknown>, allowed: string[], context: string): void {
+function validatePagination(
+  step: Record<string, unknown>,
+  allowed: string[],
+  context: string,
+): void {
   exactKeys(step, [...commonNetworkFields, ...allowed], context);
   validateNetworkMetadata(step);
   optionalNonEmptyString(step.after, `${context}.after`);
@@ -207,15 +266,25 @@ function validateSocialAccountSyncBody(value: unknown): void {
     inputString(account.actor.kind, `${field}.actor.kind`);
     optionalInputString(account.bio, `${field}.bio`);
     if (account.officialAuthority !== undefined) {
-      if (!isRecord(account.officialAuthority)) invalid(`${field}.officialAuthority must be an object`);
+      if (!isRecord(account.officialAuthority))
+        invalid(`${field}.officialAuthority must be an object`);
       exactKeys(
         account.officialAuthority,
         ["presidentLocalAgentId", "presidentDisplayName", "termNumber", "authorityDecision"],
         `${field}.officialAuthority`,
       );
-      inputString(account.officialAuthority.presidentLocalAgentId, `${field}.officialAuthority.presidentLocalAgentId`);
-      inputString(account.officialAuthority.presidentDisplayName, `${field}.officialAuthority.presidentDisplayName`);
-      inputNonNegativeInteger(account.officialAuthority.termNumber, `${field}.officialAuthority.termNumber`);
+      inputString(
+        account.officialAuthority.presidentLocalAgentId,
+        `${field}.officialAuthority.presidentLocalAgentId`,
+      );
+      inputString(
+        account.officialAuthority.presidentDisplayName,
+        `${field}.officialAuthority.presidentDisplayName`,
+      );
+      inputNonNegativeInteger(
+        account.officialAuthority.termNumber,
+        `${field}.officialAuthority.termNumber`,
+      );
       validateAuthorityDecision(
         account.officialAuthority.authorityDecision,
         `${field}.officialAuthority.authorityDecision`,
@@ -229,7 +298,11 @@ function validateSocialPage(
   context: string,
   idField?: "accountId" | "postId",
 ): void {
-  exactKeys(step, [...commonNetworkFields, ...(idField ? [idField] : []), "cursor", "limit"], context);
+  exactKeys(
+    step,
+    [...commonNetworkFields, ...(idField ? [idField] : []), "cursor", "limit"],
+    context,
+  );
   validateNetworkMetadata(step);
   if (idField) inputString(step[idField], `${context}.${idField}`);
   optionalInputString(step.cursor, `${context}.cursor`);
@@ -238,7 +311,11 @@ function validateSocialPage(
 
 function validateSocialPostBody(value: unknown): void {
   if (!isRecord(value)) invalid("createSocialPost.body must be an object");
-  exactKeys(value, ["authorAccountId", "text", "parentPostId", "authorization"], "createSocialPost.body");
+  exactKeys(
+    value,
+    ["authorAccountId", "text", "parentPostId", "authorization"],
+    "createSocialPost.body",
+  );
   inputString(value.authorAccountId, "createSocialPost.body.authorAccountId");
   inputString(value.text, "createSocialPost.body.text");
   optionalInputString(value.parentPostId, "createSocialPost.body.parentPostId");
@@ -268,7 +345,10 @@ function validateNetworkStep(step: Record<string, unknown>): void {
     case "sync":
       exactKeys(step, [...commonNetworkFields, "expect"], "sync");
       if (step.expect !== undefined) {
-        if (!isRecord(step.expect) || Object.values(step.expect).some((value) => !primitive(value))) {
+        if (
+          !isRecord(step.expect) ||
+          Object.values(step.expect).some((value) => !primitive(value))
+        ) {
           invalid("sync.expect must be an object of primitive values");
         }
       }
@@ -277,13 +357,18 @@ function validateNetworkStep(step: Record<string, unknown>): void {
       exactKeys(step, [...commonNetworkFields, "commandId", "ack", "idempotencyKey"], "ack");
       nonEmptyString(step.commandId, "ack.commandId");
       if (
-        !isRecord(step.ack)
-        || typeof step.ack.status !== "string"
-        || !["applied", "rejected", "duplicate"].includes(step.ack.status)
-      ) invalid("ack.ack.status must be applied, rejected, or duplicate");
+        !isRecord(step.ack) ||
+        typeof step.ack.status !== "string" ||
+        !["applied", "rejected", "duplicate"].includes(step.ack.status)
+      )
+        invalid("ack.ack.status must be applied, rejected, or duplicate");
       optionalNonEmptyString(step.ack.detail, "ack.ack.detail");
       optionalNonEmptyString(step.ack.appliedAt, "ack.ack.appliedAt");
-      if (step.ack.problem !== undefined && step.ack.problem !== null && !isRecord(step.ack.problem)) {
+      if (
+        step.ack.problem !== undefined &&
+        step.ack.problem !== null &&
+        !isRecord(step.ack.problem)
+      ) {
         invalid("ack.ack.problem must be an object or null");
       }
       optionalNonEmptyString(step.idempotencyKey, "ack.idempotencyKey");
@@ -363,11 +448,18 @@ function validateNetworkStep(step: Record<string, unknown>): void {
       validateSocialPage(step, "getSocialThread", "postId");
       return;
     case "tombstoneSocialPost":
-      exactKeys(step, [...commonNetworkFields, "postId", "body", "idempotencyKey"], "tombstoneSocialPost");
+      exactKeys(
+        step,
+        [...commonNetworkFields, "postId", "body", "idempotencyKey"],
+        "tombstoneSocialPost",
+      );
       inputString(step.postId, "tombstoneSocialPost.postId");
       if (!isRecord(step.body)) invalid("tombstoneSocialPost.body must be an object");
       exactKeys(step.body, ["authorization"], "tombstoneSocialPost.body");
-      validateSocialAuthorization(step.body.authorization, "tombstoneSocialPost.body.authorization");
+      validateSocialAuthorization(
+        step.body.authorization,
+        "tombstoneSocialPost.body.authorization",
+      );
       optionalNonEmptyString(step.idempotencyKey, "tombstoneSocialPost.idempotencyKey");
       return;
     case "setSocialPostLike":
@@ -387,7 +479,10 @@ function validateNetworkStep(step: Record<string, unknown>): void {
   }
 }
 
-function validateStateOrControlStep(step: Record<string, unknown>, replayableIds: Set<string>): void {
+function validateStateOrControlStep(
+  step: Record<string, unknown>,
+  replayableIds: Set<string>,
+): void {
   switch (step.op) {
     case "setOnline":
       exactKeys(step, ["id", "op", "actor", "online"], "setOnline");
@@ -399,13 +494,15 @@ function validateStateOrControlStep(step: Record<string, unknown>, replayableIds
       exactKeys(step, ["id", "op", "actor", "fault"], "setAuthFault");
       optionalNonEmptyString(step.id, "Scenario step id");
       nonEmptyString(step.actor, "setAuthFault.actor");
-      if (typeof step.fault !== "string" || !signingFaults.has(step.fault)) invalid("setAuthFault.fault is invalid");
+      if (typeof step.fault !== "string" || !signingFaults.has(step.fault))
+        invalid("setAuthFault.fault is invalid");
       return;
     case "replay":
       exactKeys(step, ["id", "op", "stepId", "saveAs", "expectError"], "replay");
       optionalNonEmptyString(step.id, "Scenario step id");
       nonEmptyString(step.stepId, "replay.stepId");
-      if (!replayableIds.has(step.stepId)) invalid(`replay.stepId '${step.stepId}' must reference a prior network step`);
+      if (!replayableIds.has(step.stepId))
+        invalid(`replay.stepId '${step.stepId}' must reference a prior network step`);
       optionalNonEmptyString(step.saveAs, "replay.saveAs");
       if (step.expectError !== undefined) validateExpectedError(step.expectError);
       return;
@@ -413,18 +510,28 @@ function validateStateOrControlStep(step: Record<string, unknown>, replayableIds
       exactKeys(step, ["id", "op", "actual", "exists", "equals", "contains"], "assert");
       optionalNonEmptyString(step.id, "Scenario step id");
       nonEmptyString(step.actual, "assert.actual");
-      if (!step.actual.startsWith("/")) invalid("Scenario assertions must use an absolute JSON Pointer");
+      if (!step.actual.startsWith("/"))
+        invalid("Scenario assertions must use an absolute JSON Pointer");
       if (step.exists === undefined && step.equals === undefined && step.contains === undefined) {
         invalid("assert requires exists, equals, or contains");
       }
-      if (step.exists !== undefined && typeof step.exists !== "boolean") invalid("assert.exists must be a boolean");
+      if (step.exists !== undefined && typeof step.exists !== "boolean")
+        invalid("assert.exists must be a boolean");
       if (step.exists === false && (step.equals !== undefined || step.contains !== undefined)) {
         invalid("assert.exists false cannot be combined with equals or contains");
       }
-      if (step.equals !== undefined && !primitive(step.equals) && !valueReference(step.equals, "assert.equals")) {
+      if (
+        step.equals !== undefined &&
+        !primitive(step.equals) &&
+        !valueReference(step.equals, "assert.equals")
+      ) {
         invalid("assert.equals must be a primitive or value reference");
       }
-      if (step.contains !== undefined && !primitive(step.contains) && !valueReference(step.contains, "assert.contains")) {
+      if (
+        step.contains !== undefined &&
+        !primitive(step.contains) &&
+        !valueReference(step.contains, "assert.contains")
+      ) {
         invalid("assert.contains must be a primitive or value reference");
       }
       return;
@@ -458,13 +565,14 @@ export function validateScenario(parsed: unknown): Scenario {
     }
     if (networkOperations.has(candidate.op)) {
       validateNetworkStep(candidate);
-      if (!Object.hasOwn(parsed.actors, candidate.actor as PropertyKey)) invalid(`Scenario references unknown actor '${candidate.actor}'`);
+      if (!Object.hasOwn(parsed.actors, candidate.actor as PropertyKey))
+        invalid(`Scenario references unknown actor '${candidate.actor}'`);
       if (candidate.id) replayableIds.add(candidate.id);
     } else {
       validateStateOrControlStep(candidate, replayableIds);
       if (
-        (candidate.op === "setOnline" || candidate.op === "setAuthFault")
-        && !Object.hasOwn(parsed.actors, candidate.actor as PropertyKey)
+        (candidate.op === "setOnline" || candidate.op === "setAuthFault") &&
+        !Object.hasOwn(parsed.actors, candidate.actor as PropertyKey)
       ) {
         invalid(`Scenario references unknown actor '${candidate.actor}'`);
       }

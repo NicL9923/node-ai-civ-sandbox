@@ -107,7 +107,7 @@ export function defaultSocialConfig(overrides: Partial<SocialConfig> = {}): Soci
     syncDebounceMs: numberFromEnv("WORLD_SOCIAL_SYNC_DEBOUNCE_MS", 15_000),
     maxRetryAfterMs: numberFromEnv("WORLD_SOCIAL_MAX_RETRY_AFTER_MS", 60_000),
     promptFeedItems: numberFromEnv("WORLD_SOCIAL_PROMPT_FEED_ITEMS", 8),
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -126,7 +126,9 @@ export function loadFederationConfig(simulationId: string): FederationConfig | u
     // eslint-disable-next-line no-new
     new URL(apiBaseUrl);
   } catch {
-    throw new Error("WORLD_API_BASE_URL must be an absolute URL (including the /world/v1 path prefix).");
+    throw new Error(
+      "WORLD_API_BASE_URL must be an absolute URL (including the /world/v1 path prefix).",
+    );
   }
 
   const protocolVersion = optionalEnv("WORLD_PROTOCOL_VERSION") ?? "1";
@@ -142,17 +144,21 @@ export function loadFederationConfig(simulationId: string): FederationConfig | u
   // The HMAC signing secret is exchanged out-of-band and is always required to sign authenticated
   // requests — including the calls made after an onboarding-token registration assigns civId/keyId.
   if (!hmacSecret) {
-    throw new Error("Federation requires WORLD_HMAC_SECRET (the S2S signing secret, exchanged out-of-band).");
+    throw new Error(
+      "Federation requires WORLD_HMAC_SECRET (the S2S signing secret, exchanged out-of-band).",
+    );
   }
 
   if ((civId && !keyId) || (keyId && !civId)) {
-    throw new Error("Provide WORLD_CIV_ID and WORLD_KEY_ID together, or neither (and use WORLD_ONBOARDING_TOKEN to register).");
+    throw new Error(
+      "Provide WORLD_CIV_ID and WORLD_KEY_ID together, or neither (and use WORLD_ONBOARDING_TOKEN to register).",
+    );
   }
 
   const hasCivPair = Boolean(civId && keyId);
   if (!hasCivPair && !onboardingToken) {
     throw new Error(
-      "Federation needs either pre-provisioned WORLD_CIV_ID + WORLD_KEY_ID, or a WORLD_ONBOARDING_TOKEN to register."
+      "Federation needs either pre-provisioned WORLD_CIV_ID + WORLD_KEY_ID, or a WORLD_ONBOARDING_TOKEN to register.",
     );
   }
 
@@ -167,13 +173,14 @@ export function loadFederationConfig(simulationId: string): FederationConfig | u
     heartbeatIntervalMs: numberFromEnv("WORLD_HEARTBEAT_INTERVAL_MS", 30_000),
     pollIntervalMs: numberFromEnv("WORLD_POLL_INTERVAL_MS", 10_000),
     outboxIntervalMs: numberFromEnv("WORLD_OUTBOX_INTERVAL_MS", 5_000),
-    social: defaultSocialConfig()
+    social: defaultSocialConfig(),
   };
 }
 
 export function loadConfig(): AppConfig {
   const foundryProjectEndpoint = optionalEnv("FOUNDRY_PROJECT_ENDPOINT");
-  const aiProvider = (optionalEnv("AI_PROVIDER") ?? (foundryProjectEndpoint ? "foundry" : "mock")) as "mock" | "foundry";
+  const aiProvider = (optionalEnv("AI_PROVIDER") ??
+    (foundryProjectEndpoint ? "foundry" : "mock")) as "mock" | "foundry";
 
   if (aiProvider !== "mock" && aiProvider !== "foundry") {
     throw new Error("AI_PROVIDER must be either 'mock' or 'foundry'.");
@@ -185,7 +192,9 @@ export function loadConfig(): AppConfig {
   return {
     port: numberFromEnv("PORT", 3000),
     simulationId: optionalEnv("SIMULATION_ID") ?? "default",
-    adminApiKey: optionalEnv("ADMIN_API_KEY") ?? (process.env.NODE_ENV === "production" ? undefined : randomBytes(24).toString("hex")),
+    adminApiKey:
+      optionalEnv("ADMIN_API_KEY") ??
+      (process.env.NODE_ENV === "production" ? undefined : randomBytes(24).toString("hex")),
     autoStart: (optionalEnv("SIM_AUTO_START") ?? "true").toLowerCase() === "true",
     simulation: {
       worldSize: numberFromEnv("WORLD_SIZE", 16),
@@ -202,7 +211,7 @@ export function loadConfig(): AppConfig {
       gatherBase: numberFromEnv("GATHER_BASE", 1),
       tileMaxProductivity: numberFromEnv("TILE_MAX_PRODUCTIVITY", 6),
       tileRegenInterval: numberFromEnv("TILE_REGEN_INTERVAL", 4),
-      electionWindowTurns: numberFromEnv("ELECTION_WINDOW_TURNS", 6)
+      electionWindowTurns: numberFromEnv("ELECTION_WINDOW_TURNS", 6),
     },
     governanceDefaults: {
       presidentTermTurns: numberFromEnv("PRESIDENT_TERM_TURNS", 30),
@@ -214,7 +223,7 @@ export function loadConfig(): AppConfig {
       taxCapPerAction: numberFromEnv("TAX_CAP_PER_ACTION", 2),
       fineMax: numberFromEnv("FINE_MAX", 4),
       proposalCost: numberFromEnv("PROPOSAL_COST", 2),
-      changeTileCost: numberFromEnv("CHANGE_TILE_COST", 2)
+      changeTileCost: numberFromEnv("CHANGE_TILE_COST", 2),
     },
     ai: {
       provider: aiProvider,
@@ -224,20 +233,20 @@ export function loadConfig(): AppConfig {
         "gpt-5.4": optionalEnv("GPT_5_4_DEPLOYMENT_NAME") ?? "gpt-5.4",
         "grok-4.3": optionalEnv("GROK_43_DEPLOYMENT_NAME") ?? "grok-4.3",
         "deepseek-v4-pro": optionalEnv("DEEPSEEK_V4_PRO_DEPLOYMENT_NAME") ?? "DeepSeek-V4-Pro",
-        "kimi-k2.6": optionalEnv("KIMI_K26_DEPLOYMENT_NAME") ?? "Kimi-K2.6"
+        "kimi-k2.6": optionalEnv("KIMI_K26_DEPLOYMENT_NAME") ?? "Kimi-K2.6",
       },
       requestTimeoutMs: numberFromEnv("AI_REQUEST_TIMEOUT_MS", 20_000),
-      maxOutputTokens: numberFromEnv("AI_MAX_OUTPUT_TOKENS", 700)
+      maxOutputTokens: numberFromEnv("AI_MAX_OUTPUT_TOKENS", 700),
     },
     cosmos: cosmosEndpoint
       ? {
           endpoint: cosmosEndpoint,
-          databaseId: cosmosDatabaseId
+          databaseId: cosmosDatabaseId,
         }
       : undefined,
     federation: loadFederationConfig(optionalEnv("SIMULATION_ID") ?? "default"),
     telemetry: {
-      connectionString: optionalEnv("APPLICATIONINSIGHTS_CONNECTION_STRING")
-    }
+      connectionString: optionalEnv("APPLICATIONINSIGHTS_CONNECTION_STRING"),
+    },
   };
 }

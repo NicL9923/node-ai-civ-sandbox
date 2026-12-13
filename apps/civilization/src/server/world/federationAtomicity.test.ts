@@ -21,7 +21,7 @@ function federationConfig(): FederationConfig {
     heartbeatIntervalMs: 30_000,
     pollIntervalMs: 10_000,
     outboxIntervalMs: 5_000,
-    social: defaultSocialConfig({ enabled: false })
+    social: defaultSocialConfig({ enabled: false }),
   };
 }
 
@@ -34,7 +34,7 @@ function seedSimulation(): Simulation {
     createdAt: now,
     updatedAt: now,
     governance: { treasury: 0, params: {} as never, laws: [], violations: [] },
-    config: {} as never
+    config: {} as never,
   };
 }
 
@@ -47,7 +47,7 @@ function contactCommand(): Command {
     datacontenttype: "application/json",
     commandid: "cmd1",
     idempotencykey: "idem-c1",
-    data: { interactionId: "int1", fromCiv: "civ_b", fromDisplayName: "Civ B", greeting: "Hello" }
+    data: { interactionId: "int1", fromCiv: "civ_b", fromDisplayName: "Civ B", greeting: "Hello" },
   } as Command;
 }
 
@@ -59,7 +59,10 @@ class CrashOnceStore extends MemorySimulationStore {
     this.failNextCommit = true;
   }
 
-  override async commitInboundCommand(state: FederationStateDoc, inbox: InboxItemDoc): Promise<void> {
+  override async commitInboundCommand(
+    state: FederationStateDoc,
+    inbox: InboxItemDoc,
+  ): Promise<void> {
     if (this.failNextCommit) {
       this.failNextCommit = false;
       throw new Error("injected crash before terminal batch");
@@ -91,7 +94,9 @@ describe("inbound apply atomicity (replay never duplicates a world note)", () =>
     const decision = await service.applyInboundCommand(contactCommand());
     expect(decision.status).toBe("applied");
     const afterReplay = await service.getState();
-    expect(afterReplay.recentWorldNotes.filter((n) => n.includes("opened contact"))).toHaveLength(1);
+    expect(afterReplay.recentWorldNotes.filter((n) => n.includes("opened contact"))).toHaveLength(
+      1,
+    );
     expect(afterReplay.knownCivs.map((c) => c.civId)).toEqual(["civ_b"]);
 
     // A second replay is a no-op duplicate — still exactly one note.
@@ -135,8 +140,16 @@ describe("inbound apply atomicity (replay never duplicates a world note)", () =>
       service.applyInboundCommand(contactCommand()),
       service.markConnection(true),
       service.refreshDirectory([
-        { civId: "civ_c", displayName: "Civ C", protocolVersion: "1.0.0", turn: 1, running: true, population: 1, updatedAt: new Date().toISOString() }
-      ])
+        {
+          civId: "civ_c",
+          displayName: "Civ C",
+          protocolVersion: "1.0.0",
+          turn: 1,
+          running: true,
+          population: 1,
+          updatedAt: new Date().toISOString(),
+        },
+      ]),
     ]);
     const state = await service.getState();
     // The inbound world note survived, the connection flag was set, and the directory entry is present.
