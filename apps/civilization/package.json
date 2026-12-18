@@ -34,13 +34,13 @@
     "@vitejs/plugin-react": "^6.1.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsrs": "7.1.0-rc.4",
+    "tsrs": "7.1.0-rc.5",
     "tsx": "^4.23.15",
-    "typescript": "7.0.2",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "typescript": "7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=26.13.0 <27"
+    "node": ">=26.15.1 <27"
   }
 }

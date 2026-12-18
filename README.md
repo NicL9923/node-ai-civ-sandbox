@@ -78,7 +78,7 @@ are exactly-once even though transport is at-least-once.
 
 ## Prerequisites
 
-- Node.js 26.13.0 and npm 12.2.1 (see `.node-version` and `packageManager`)
+- Node.js 26.15.1 and npm 12.2.1 (see `.node-version` and `packageManager`)
 - .NET 10 SDK — the World runtime, the contracts' C# artifacts, and the E2E's published World
 - Optional: [`just`](https://github.com/casey/just) for the task runner
 - For the federation E2E only: a Playwright Chromium build (`npx playwright install chromium`)
@@ -268,4 +268,4 @@ This monorepo was built as a stack of reviewed pull requests:
 
 ### Tooling compatibility
 
-TypeScript 7 (`typescript` 7.0.2) and `tsrs` 7.1.0-rc.4 typecheck and compile the workspaces, with `oxlint` and `oxfmt` enforcing linting and formatting. `openapi-typescript` installs its compatible TypeScript 5 peer separately. Kiota remains at 1.34.1: 1.37.0 changes generated C# public model types, so adopting it needs a separate compatibility migration. The remaining npm audit finding is a moderate minimatch issue in the development-only openapi-typescript generator chain. It processes repository-owned contract files; revisit when that generator updates its Redocly dependency. Do not force a major dependency override.
+TypeScript 7.1 (`typescript` 7.1.2) and `tsrs` 7.1.0-rc.5 typecheck and compile the workspaces, with `oxlint` and `oxfmt` enforcing linting and formatting. `openapi-typescript` installs its compatible TypeScript 5 peer separately. Kiota remains at 1.34.1: 1.37.0 changes generated C# public model types, so adopting it needs a separate compatibility migration. The remaining npm audit finding is a moderate minimatch issue in the development-only openapi-typescript generator chain. It processes repository-owned contract files; revisit when that generator updates its Redocly dependency. Do not force a major dependency override.

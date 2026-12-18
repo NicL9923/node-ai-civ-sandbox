@@ -212,10 +212,6 @@ export class FoundryAiProvider implements AiProvider {
     }
     return token;
   }
-
-  private buildPrompt(context: DecisionContext): string {
-    return buildDecisionPrompt(context);
-  }
 }
 
 /** Build the tailored per-agent decision prompt. Exported so prompt content can be unit-tested. */
